@@ -1,0 +1,1506 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tómbola Digital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<!-- GSAP 3.13 (todos los plugins son gratuitos) -->
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/CustomEase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/CustomBounce.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/CustomWiggle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrambleTextPlugin.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
+<style>
+:root{
+  --bg:#07071a; --panel:rgba(255,255,255,.055); --panel-b:rgba(255,255,255,.12);
+  --text:#f3f1ff; --muted:#a6a3c7; --gold:#ffcc4d; --gold2:#ff9f1c;
+  --violet:#7c5cff; --pink:#ff4fa3; --cyan:#29d8ff; --ok:#3ee08f; --warn:#ffb347; --err:#ff5c7a;
+  --r:20px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:radial-gradient(1100px 750px at 0% -10%,#3a1a8c 0%,transparent 60%),radial-gradient(1000px 700px at 105% 110%,#8c1d6e 0%,transparent 55%),radial-gradient(800px 600px at 60% 40%,#0f3a6b 0%,transparent 60%),linear-gradient(160deg,#120a35 0%,#170c44 45%,#0b1a40 100%);background-attachment:fixed;color:var(--text);font-family:Outfit,system-ui,sans-serif;overflow-x:hidden;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+/* ---------- fondo animado ---------- */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.45;animation:float 18s ease-in-out infinite}
+.orb.a{width:520px;height:520px;background:var(--violet);top:-120px;left:-100px}
+.orb.b{width:460px;height:460px;background:var(--pink);bottom:-140px;right:-80px;animation-delay:-6s}
+.orb.c{width:360px;height:360px;background:var(--cyan);top:40%;left:45%;opacity:.25;animation-delay:-12s}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(60px,40px) scale(1.1)}66%{transform:translate(-40px,60px) scale(.95)}}
+.grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(circle at 50% 30%,#000 0%,transparent 75%)}
+/* ---------- layout ---------- */
+.app{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:34px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:linear-gradient(135deg,var(--gold),var(--gold2));box-shadow:0 10px 30px -8px rgba(255,170,40,.7);animation:wiggle 4s ease-in-out infinite}
+@keyframes wiggle{0%,90%,100%{transform:rotate(0)}93%{transform:rotate(-12deg)}96%{transform:rotate(10deg)}}
+.brand h1{font-family:"Bebas Neue";font-size:42px;letter-spacing:3px;line-height:1;background:linear-gradient(90deg,#fff,var(--gold),#fff);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+.brand p{color:var(--muted);font-size:13px;letter-spacing:2px;text-transform:uppercase}
+@keyframes shine{to{background-position:200% center}}
+.hbtns{display:flex;gap:10px}
+.icon-btn{background:var(--panel);border:1px solid var(--panel-b);color:var(--text);border-radius:12px;padding:10px 14px;font-size:14px;transition:.2s;backdrop-filter:blur(10px)}
+.icon-btn:hover{background:rgba(255,255,255,.12);transform:translateY(-1px)}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px}
+@media (max-width:960px){.layout{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--panel-b);border-radius:var(--r);padding:26px;backdrop-filter:blur(18px);box-shadow:0 20px 60px -30px rgba(0,0,0,.8);animation:rise .7s cubic-bezier(.2,.9,.3,1.2) both}
+.card+.card{margin-top:22px}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+.step-h{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.step-n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,var(--violet),var(--pink));flex:none;transition:.3s}
+.step-n.done{background:var(--ok);color:#06301b}
+.step-h h2{font-size:19px;font-weight:600}
+.step-h small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.locked{opacity:.45;pointer-events:none;filter:grayscale(.5)}
+/* dropzone */
+[hidden]{display:none!important}
+.file-card{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,rgba(62,224,143,.14),rgba(41,216,255,.06));border:1px solid rgba(62,224,143,.4)}
+.fc-ic{width:52px;height:52px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:26px;background:linear-gradient(135deg,#3ee08f,#1fb874);box-shadow:0 10px 24px -10px rgba(62,224,143,.8)}
+.fc-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.fc-info b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-info span{font-size:13px;color:var(--muted)}
+.fc-ok{flex:none;font-size:12px;font-weight:600;color:var(--ok);padding:5px 10px;border-radius:99px;background:rgba(62,224,143,.12);border:1px solid rgba(62,224,143,.35)}
+@media (max-width:560px){.fc-ok{display:none}}
+.stat{position:relative;overflow:hidden}
+.stat::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--violet),var(--pink))}
+.stat:nth-child(2)::before{background:linear-gradient(90deg,var(--cyan),var(--violet))}
+.stat:nth-child(3)::before{background:linear-gradient(90deg,var(--ok),var(--cyan))}
+.stat:nth-child(4)::before{background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.pp{margin-top:20px;border-top:1px solid var(--panel-b);padding-top:18px}
+.pp-h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pp-h h3{font-size:16px;font-weight:600}
+.pp-search{position:relative;flex:1;max-width:280px;min-width:180px}
+.pp-search::before{content:"🔍";position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:13px;opacity:.7}
+.pp-search input{width:100%;padding:10px 12px 10px 34px;border-radius:10px;border:1px solid var(--panel-b);background:rgba(0,0,0,.3);color:var(--text);font-family:inherit;font-size:13px;outline:none}
+.pp-search input:focus{border-color:var(--cyan)}
+.pp-legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin:12px 0}
+.pp-legend span{display:flex;align-items:center;gap:6px}
+.pp-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.c-sold{background:rgba(124,92,255,.7)}.c-free{background:rgba(255,255,255,.08);border:1px solid var(--panel-b)}.c-won{background:linear-gradient(135deg,var(--gold),var(--gold2))}
+.pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;max-height:420px;overflow:auto;padding-right:4px}
+.tal{background:rgba(0,0,0,.28);border:1px solid var(--panel-b);border-radius:14px;padding:12px;transition:border-color .2s,box-shadow .2s}
+.tal:hover{border-color:rgba(124,92,255,.6);transform:translateY(-2px)}
+.tal.has-win{border-color:rgba(255,204,77,.5)}
+.tal-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.tal-h b{font-family:"Bebas Neue";font-size:24px;letter-spacing:1px;color:var(--gold);line-height:1}
+.tal-h span{font-size:11px;color:var(--muted)}
+.tal-n{font-size:12px;color:var(--text);opacity:.85;margin:4px 0 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cells{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.cells i{font-style:normal;height:22px;border-radius:5px;display:grid;place-items:center;font-size:10px;font-weight:600;background:rgba(255,255,255,.05);color:rgba(255,255,255,.3);border:1px solid rgba(255,255,255,.06)}
+.cells i.s{background:rgba(124,92,255,.55);color:#fff;border-color:transparent}
+.cells i.w{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#2a1600;border-color:transparent;box-shadow:0 0 10px rgba(255,190,50,.6)}
+.pp-empty{grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;padding:24px}
+.drop{display:block;border:2px dashed rgba(255,255,255,.22);border-radius:16px;padding:34px 20px;text-align:center;cursor:pointer;transition:.25s;position:relative;overflow:hidden}
+.drop:hover,.drop.over{border-color:var(--gold);background:rgba(255,204,77,.06);transform:scale(1.01)}
+.drop .big{font-size:44px;display:block;margin-bottom:8px;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.drop strong{font-size:17px}
+.drop p{color:var(--muted);font-size:13px;margin-top:6px}
+.drop.loaded{border-style:solid;border-color:rgba(62,224,143,.5);background:rgba(62,224,143,.06)}
+.drop.loaded .big{animation:none}
+.cols{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.cols span{font-size:11px;letter-spacing:1px;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--panel-b)}
+.link{background:none;border:none;color:var(--cyan);font-size:13px;text-decoration:underline;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+@media (max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:rgba(0,0,0,.25);border:1px solid var(--panel-b);border-radius:14px;padding:14px;text-align:center}
+.stat b{font-family:"Bebas Neue";font-size:34px;display:block;line-height:1;color:var(--gold)}
+.stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.alert{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.5}
+.alert.err{background:rgba(255,92,122,.12);border:1px solid rgba(255,92,122,.4);color:#ffd0d9}
+.alert.warn{background:rgba(255,179,71,.1);border:1px solid rgba(255,179,71,.35);color:#ffe3bd}
+.alert ul{margin:6px 0 0 18px}
+/* premio */
+.prize-in{position:relative}
+.prize-in input{width:100%;padding:18px 18px 18px 54px;font-size:18px;font-family:inherit;color:var(--text);background:rgba(0,0,0,.3);border:1px solid var(--panel-b);border-radius:14px;outline:none;transition:.2s}
+.prize-in input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(255,204,77,.15)}
+.prize-in::before{content:"🎁";position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:22px}
+.prize-add{display:flex;gap:10px}
+.prize-add .prize-in{flex:1;min-width:0}
+.add-btn{flex:none;padding:0 20px;border-radius:14px;border:none;font-weight:600;font-size:15px;color:#2a1600;background:linear-gradient(135deg,var(--gold),var(--gold2));transition:.2s}
+.add-btn:hover{transform:translateY(-1px);filter:brightness(1.1)}
+.plist{display:flex;flex-direction:column;gap:8px;margin-top:14px;max-height:300px;overflow:auto;padding-right:4px}
+.pitem{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid var(--panel-b);animation:slideIn .4s cubic-bezier(.2,.9,.3,1.3) both}
+.pitem.next{border-color:rgba(255,204,77,.6);box-shadow:0 0 0 3px rgba(255,204,77,.12)}
+.pitem.done{opacity:.55}
+.pitem .pn{width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;font-family:"Bebas Neue";font-size:18px;background:rgba(255,255,255,.1)}
+.pitem.next .pn{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#2a1600}
+.pitem.done .pn{background:var(--ok);color:#06301b}
+.pitem .pt{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.pitem .pt small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.pitem.next .pt small{color:var(--gold)}
+.pitem .pa{display:flex;gap:4px;flex:none}
+.pitem .pa button{width:28px;height:28px;border-radius:8px;border:1px solid var(--panel-b);background:rgba(255,255,255,.06);color:var(--text);font-size:13px}
+.pitem .pa button:hover{background:rgba(255,255,255,.16)}
+.pitem .pa button:disabled{opacity:.25;cursor:default}
+.pempty{color:var(--muted);font-size:13px;text-align:center;padding:16px 0}
+.modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(5,4,20,.75);backdrop-filter:blur(8px)}
+.modal.show{display:flex;animation:fadeIn .3s ease both}
+.modal-card{width:100%;max-width:560px;max-height:calc(100vh - 32px);overflow:auto;background:linear-gradient(180deg,#1a1248,#0c0a24);border:1px solid rgba(255,204,77,.35);border-radius:24px;padding:30px 26px;box-shadow:0 30px 90px -20px rgba(124,92,255,.6);animation:pop .7s cubic-bezier(.2,1.4,.4,1) both;text-align:center}
+.modal-ic{font-size:54px;animation:bob 2.4s ease-in-out infinite}
+.modal-card h2{font-family:"Bebas Neue";font-size:40px;letter-spacing:2px;color:var(--gold)}
+.modal-card>p{color:var(--muted);font-size:14px;margin:6px 0 20px}
+.modal-card .plist{text-align:left}
+.modal-card .draw-btn{font-size:26px;padding:16px}
+.opt{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin-top:12px;cursor:pointer}
+.opt input{accent-color:var(--gold);width:16px;height:16px}
+/* boton sorteo */
+.draw-btn{width:100%;margin-top:22px;padding:22px;border:none;border-radius:18px;font-family:"Bebas Neue";font-size:34px;letter-spacing:4px;color:#2a1600;background:linear-gradient(135deg,#ffe07a,var(--gold) 40%,var(--gold2));box-shadow:0 18px 40px -12px rgba(255,160,30,.8),inset 0 2px 0 rgba(255,255,255,.6);position:relative;overflow:hidden;transition:filter .3s}
+.draw-btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-20deg);animation:sweep 2.8s ease-in-out infinite}
+@keyframes sweep{0%{left:-60%}60%,100%{left:130%}}
+.draw-btn:not(:disabled){animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 18px 60px -6px rgba(255,170,40,1),inset 0 2px 0 rgba(255,255,255,.6)}}
+.draw-btn:hover:not(:disabled){transform:translateY(-2px) scale(1.01)}
+.draw-btn:active:not(:disabled){transform:scale(.98)}
+.draw-btn:disabled{filter:grayscale(1) brightness(.55);cursor:not-allowed;animation:none}
+.draw-btn:disabled::after{display:none}
+.hint{text-align:center;color:var(--muted);font-size:13px;margin-top:10px;min-height:18px}
+/* historial */
+.hist-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.hist-h h2{font-size:19px;font-weight:600}
+.hist-actions{display:flex;gap:8px}
+.mini{font-size:12px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid var(--panel-b);color:var(--text);transition:.2s}
+.mini:hover{background:rgba(255,255,255,.16)}
+.mini:disabled{opacity:.35;cursor:not-allowed}
+.empty{text-align:center;color:var(--muted);padding:40px 10px;font-size:14px}
+.empty span{font-size:46px;display:block;margin-bottom:10px;opacity:.7}
+.wlist{display:flex;flex-direction:column;gap:12px;max-height:640px;overflow:auto;padding-right:4px}
+.witem{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;background:rgba(0,0,0,.28);border:1px solid var(--panel-b);border-radius:16px;padding:14px;animation:slideIn .6s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes slideIn{from{opacity:0;transform:translateX(40px) scale(.95)}}
+.witem .medal{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-family:"Bebas Neue";font-size:24px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#2a1600}
+.witem .pz{font-weight:600;color:var(--gold);font-size:14px}
+.witem .nm{font-size:16px;font-weight:600;margin:2px 0;overflow-wrap:anywhere}
+.witem .meta{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+.witem .meta b{color:var(--text);font-weight:600}
+/* ---------- ESCENARIO DEL SORTEO ---------- */
+#stage{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1b1150 0%,#07071a 70%);overflow:hidden}
+#stage.show{display:flex;animation:fadeIn .5s ease both}
+@keyframes fadeIn{from{opacity:0}}
+.rays{position:absolute;width:220vmax;height:220vmax;left:50%;top:50%;transform:translate(-50%,-50%);background:repeating-conic-gradient(from 0deg,rgba(255,204,77,.07) 0deg 6deg,transparent 6deg 18deg);animation:spin 40s linear infinite;mask-image:radial-gradient(circle,#000 0%,transparent 55%)}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.stage-inner{position:relative;z-index:2;width:100%;max-width:1100px;padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:28px;max-height:100vh;overflow:auto}
+.prize-banner{text-align:center;perspective:800px}
+@keyframes drop{from{opacity:0;transform:translateY(-60px) scale(.8)}}
+.prize-banner small{letter-spacing:6px;font-size:13px;color:var(--muted);text-transform:uppercase}
+.prize-banner h2{font-family:"Bebas Neue";font-size:clamp(38px,7vw,78px);letter-spacing:2px;line-height:1.05;background:linear-gradient(180deg,#fff 10%,var(--gold) 60%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 30px rgba(255,180,40,.45));overflow-wrap:anywhere}
+.countdown{font-family:"Bebas Neue";font-size:clamp(140px,28vw,280px);line-height:1;color:#fff;text-shadow:0 0 60px var(--violet),0 0 120px var(--pink);display:none}
+.countdown.go{display:block}
+/* fase 2: transiciones Flip del panel */
+.pp-grid.no-anim .tal,.plist.no-anim .pitem{animation:none}
+.fly-ghost{position:fixed;z-index:60;display:flex;align-items:center;justify-content:center;gap:14px;padding:14px;border-radius:30px;background:linear-gradient(180deg,#1f1656,#0c0a24);border:2px solid var(--gold);box-shadow:0 0 50px rgba(255,204,77,.55);overflow:hidden;pointer-events:none;color:var(--text)}
+.fly-ghost .medal{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;font-family:"Bebas Neue";font-size:24px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#2a1600}
+.fg-t{display:flex;flex-direction:column;min-width:0}
+.fg-t b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fg-t span{font-size:13px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-inner{scrollbar-width:none}
+.stage-inner::-webkit-scrollbar{display:none}
+.cd-wrap{position:relative;display:flex;align-items:center;justify-content:center;perspective:700px}
+.cd-ring{position:absolute;width:220px;height:220px;border-radius:50%;border:5px solid var(--gold);box-shadow:0 0 40px var(--gold),inset 0 0 40px rgba(255,204,77,.5);opacity:0;pointer-events:none}
+@keyframes cd{0%{opacity:0;transform:scale(2.4)}40%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.6)}}
+.machines{display:none;gap:40px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}
+.machines.show{display:flex}
+.machine{display:flex;flex-direction:column;align-items:center;gap:14px}
+.machine.idle{opacity:.3;transform:scale(.9);filter:grayscale(.6)}
+.machine.active{opacity:1;transform:scale(1)}
+.machine .lbl{font-family:"Bebas Neue";font-size:28px;letter-spacing:6px;color:var(--cyan);text-shadow:0 0 18px rgba(41,216,255,.6)}
+/* reel talonario */
+.reel-frame{padding:10px;border-radius:26px;background:linear-gradient(135deg,var(--gold),var(--gold2),var(--pink),var(--violet));background-size:300% 300%;animation:grad 4s ease infinite;box-shadow:0 0 60px -10px rgba(255,170,40,.6)}
+@keyframes grad{50%{background-position:100% 50%}}
+.reel{--h:190px;width:min(360px,80vw);height:var(--h);overflow:hidden;border-radius:18px;background:linear-gradient(180deg,#0c0a24,#1d1650 50%,#0c0a24);position:relative}
+.reel::before,.reel::after{content:"";position:absolute;left:0;right:0;height:40%;z-index:2;pointer-events:none}
+.reel::before{top:0;background:linear-gradient(#0c0a24,transparent)}
+.reel::after{bottom:0;background:linear-gradient(transparent,#0c0a24)}
+.reel .line{position:absolute;left:10px;right:10px;top:50%;height:2px;background:rgba(255,204,77,.25);z-index:1}
+.strip{will-change:transform}
+.strip div{height:var(--h);display:flex;align-items:center;justify-content:center;font-family:"Bebas Neue";font-size:clamp(70px,12vw,130px);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 16px}
+.strip div.long{font-size:clamp(40px,7vw,70px)}
+.reel.landed{animation:land .7s ease}
+.reel.landed .strip div:last-child{color:var(--gold);text-shadow:0 0 30px rgba(255,204,77,.9)}
+@keyframes land{30%{transform:scale(1.08)}60%{transform:scale(.97)}}
+/* ruleta numero */
+.wheel-wrap{position:relative;width:min(380px,82vw);aspect-ratio:1}
+.wheel-wrap::before{content:"";position:absolute;inset:-14px;border-radius:50%;background:conic-gradient(var(--gold),var(--gold2),var(--pink),var(--violet),var(--cyan),var(--gold));animation:spinR 6s linear infinite;filter:blur(2px)}
+@keyframes spinR{to{transform:rotate(360deg)}}
+.wheel-wrap::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:#0c0a24}
+#wheel{position:relative;z-index:1;width:100%;height:100%;will-change:transform}
+#wheel .seg{transition:opacity .6s}
+#wheel .seg.off{opacity:.22}
+#wheel .seg.win path{animation:segGlow .6s ease-in-out infinite alternate}
+@keyframes segGlow{to{fill:#fff3b0}}
+#wheel text{font-family:"Bebas Neue";font-size:44px;fill:#fff;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.pointer{position:absolute;z-index:3;left:calc(50% - 22px);top:-22px;width:0;height:0;border-left:22px solid transparent;border-right:22px solid transparent;border-top:44px solid #fff;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6)) drop-shadow(0 0 12px var(--gold));transform-origin:50% 0}
+.pointer.tick{animation:ptick .12s ease}
+@keyframes ptick{50%{transform:translateX(-50%) rotate(-14deg)}}
+.hub{position:absolute;z-index:3;inset:38%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c9,var(--gold) 45%,var(--gold2));box-shadow:0 0 0 6px #0c0a24,0 0 30px rgba(255,190,50,.8);display:grid;place-items:center;font-family:"Bebas Neue";font-size:clamp(26px,5vw,38px);color:#2a1600}
+/* ganador */
+.winner{display:none;width:100%;max-width:900px}
+.winner.show{display:block}
+.trophy-wrap{position:relative;display:inline-block;transform-origin:50% 100%}
+.trophy-glow{position:absolute;left:50%;top:50%;width:240px;height:240px;margin:-120px 0 0 -120px;z-index:-1;pointer-events:none}
+.trophy-glow::before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(rgba(255,214,90,.55) 0deg 10deg,transparent 10deg 30deg);mask-image:radial-gradient(circle,#000 15%,transparent 70%);-webkit-mask-image:radial-gradient(circle,#000 15%,transparent 70%);animation:spinR 9s linear infinite}
+.split .ch{display:inline-block;will-change:transform}
+.prize-banner h2.split,.wcard h3.split{background:none;animation:none}
+.prize-banner h2.split .ch{background:linear-gradient(180deg,#fff 10%,var(--gold) 60%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wcard h3.split .ch{background:linear-gradient(180deg,#fff 5%,var(--gold) 55%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wcell b:empty::after{content:"\00a0"}
+@keyframes pop{0%{opacity:0;transform:scale(.4) rotateX(60deg)}100%{opacity:1;transform:none}}
+.wcard{position:relative;border-radius:30px;padding:3px;background:linear-gradient(135deg,var(--gold),var(--pink),var(--violet),var(--cyan),var(--gold));background-size:300% 300%;animation:grad 3s ease infinite}
+.wcard-in{border-radius:27px;background:linear-gradient(180deg,#1a1248,#0c0a24);padding:34px 28px;text-align:center}
+.trophy{font-size:72px;display:inline-block;animation:trophy 1.6s ease-in-out infinite}
+@keyframes trophy{50%{transform:translateY(-10px) rotate(-6deg) scale(1.08)}}
+.wcard h3{font-family:"Bebas Neue";font-size:clamp(40px,7vw,68px);letter-spacing:3px;background:linear-gradient(90deg,var(--gold),#fff,var(--gold));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 2.5s linear infinite}
+.wcard .wprize{display:inline-block;margin:10px 0 26px;padding:10px 22px;border-radius:99px;background:rgba(255,204,77,.12);border:1px solid rgba(255,204,77,.45);color:var(--gold);font-size:clamp(16px,2.4vw,22px);font-weight:600;overflow-wrap:anywhere}
+.wgrid{display:grid;grid-template-columns:1fr 1fr 2fr 1.5fr;gap:14px}
+@media (max-width:760px){.wgrid{grid-template-columns:1fr 1fr}}
+.wcell{background:rgba(255,255,255,.06);border:1px solid var(--panel-b);border-radius:18px;padding:18px 12px;min-width:0}
+.wcell:nth-child(1){animation-delay:.5s}.wcell:nth-child(2){animation-delay:.7s}.wcell:nth-child(3){animation-delay:.9s}.wcell:nth-child(4){animation-delay:1.1s}
+@keyframes cell{from{opacity:0;transform:translateY(30px) scale(.9)}to{opacity:1;transform:none}}
+.wcell small{display:block;font-size:12px;letter-spacing:3px;color:var(--muted);margin-bottom:8px}
+.wcell b{display:block;font-family:"Bebas Neue";font-size:clamp(30px,4.6vw,46px);line-height:1.05;letter-spacing:1px;overflow-wrap:anywhere}
+.wcell.hl b{color:var(--gold)}
+.wcell.name b{font-family:Outfit;font-weight:800;font-size:clamp(20px,2.8vw,28px);line-height:1.2}
+.wcell.contact b{font-family:Outfit;font-weight:600;font-size:clamp(18px,2.4vw,24px);letter-spacing:1px}
+.wcell.contact b .x{color:var(--pink)}
+.wbtns{display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+.wbtns button{padding:14px 26px;border-radius:14px;font-size:16px;font-weight:600;border:1px solid var(--panel-b);background:rgba(255,255,255,.08);color:var(--text);transition:.2s}
+.wbtns button.primary{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#2a1600;border:none}
+.wbtns button:hover{transform:translateY(-2px)}
+.status{font-size:15px;letter-spacing:4px;color:var(--muted);text-transform:uppercase;min-height:20px;animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.4}}
+.close-x{position:absolute;top:18px;right:18px;z-index:5;width:42px;height:42px;border-radius:50%;border:1px solid var(--panel-b);background:rgba(255,255,255,.08);color:#fff;font-size:18px;display:none}
+.close-x.show{display:block}
+.draw-id{margin-bottom:-14px;text-align:center;font:600 12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:1.5px;color:rgba(255,255,255,.55);background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px 12px;max-width:calc(100% - 110px)}
+.draw-id:empty{display:none}
+.draw-id b{color:var(--gold);font-weight:700}
+.stop-btn{display:flex;flex-direction:column;align-items:center;gap:2px;font-family:"Bebas Neue",sans-serif;font-size:30px;letter-spacing:3px;color:#fff;padding:14px 46px;border:0;border-radius:999px;cursor:pointer;background:linear-gradient(135deg,#ff4f6d,#ff2d55 55%,#c4123a);box-shadow:0 0 0 4px rgba(255,255,255,.15),0 14px 40px -8px rgba(255,45,85,.8);animation:stopPulse 1s ease-in-out infinite}
+.stop-btn[hidden]{display:none}
+.stop-btn small{font:500 11px/1 Outfit,sans-serif;letter-spacing:1.5px;opacity:.85;text-transform:uppercase}
+.stop-btn:active{transform:scale(.95)}
+@keyframes stopPulse{50%{box-shadow:0 0 0 12px rgba(255,45,85,0),0 14px 40px -8px rgba(255,45,85,.8)}}
+.witem .badge{font-size:11px;padding:1px 7px;border-radius:999px;background:rgba(41,216,255,.15);color:var(--cyan);border:1px solid rgba(41,216,255,.3)}
+/* ---------- fondo + efectos extra ---------- */
+.aurora{position:absolute;inset:-30%;background:conic-gradient(from 0deg at 50% 50%,rgba(124,92,255,.0),rgba(124,92,255,.35),rgba(41,216,255,.25),rgba(255,79,163,.3),rgba(255,204,77,.18),rgba(124,92,255,.0));filter:blur(110px);animation:auroraSpin 38s linear infinite;mix-blend-mode:screen;opacity:.55}
+@keyframes auroraSpin{to{transform:rotate(360deg)}}
+#fx{position:fixed;inset:0;z-index:0;pointer-events:none}
+.orb{opacity:.35}
+.card{background:radial-gradient(420px circle at var(--mx,-999px) var(--my,-999px),rgba(124,92,255,.18),transparent 60%),var(--panel);transition:border-color .3s,box-shadow .3s}
+.card:hover{border-color:rgba(124,92,255,.35);box-shadow:0 20px 70px -25px rgba(124,92,255,.45)}
+.logo{position:relative}
+.logo::after{content:"";position:absolute;inset:-6px;border-radius:20px;border:2px solid rgba(255,204,77,.6);animation:ring 2.4s ease-out infinite}
+@keyframes ring{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.35);opacity:0}}
+.stat{transition:transform .3s}
+.stat:hover{transform:translateY(-3px)}
+.stat.bump{animation:bump .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bump{40%{transform:scale(1.08);box-shadow:0 0 30px -5px rgba(255,204,77,.5)}}
+.tal{animation:rise .5s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i,0) * 22ms)}
+.cells i.w{animation:wpulse 1.4s ease-in-out infinite}
+@keyframes wpulse{50%{box-shadow:0 0 18px rgba(255,190,50,1)}}
+.reel-frame{position:relative}
+.bulbs{position:absolute;inset:5px;z-index:4;pointer-events:none}
+.bulbs i{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff8d6;box-shadow:0 0 6px #ffd36b,0 0 14px #ff9f1c;transform:translate(-50%,-50%);animation:bulb 1s steps(1) infinite}
+.bulbs i:nth-child(odd){animation-delay:.5s}
+.bulbs.fast i{animation-duration:.24s}
+.bulbs.fast i:nth-child(odd){animation-delay:.12s}
+@keyframes bulb{50%{opacity:.2;box-shadow:none}}
+#wheel .bulb{animation:bulb 1s steps(1) infinite}
+#wheel .bulb.odd{animation-delay:.5s}
+#stage.spinning #wheel .bulb{animation-duration:.24s}
+#stage.spinning #wheel .bulb.odd{animation-delay:.12s}
+.rays{transition:filter .6s,opacity .6s;opacity:.75}
+#stage.spinning .rays{filter:brightness(2.2) saturate(1.4);opacity:1}
+.stage-inner.shake{animation:shake .5s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-7px,3px)}40%,60%{transform:translate(7px,-3px)}}
+.flash{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,#fff 0%,rgba(255,220,120,.7) 35%,transparent 70%)}
+.flash.go{animation:flash 1s ease-out}
+@keyframes flash{8%{opacity:.95}100%{opacity:0}}
+.spot{position:absolute;top:-20%;width:38vw;height:140%;background:linear-gradient(180deg,rgba(255,236,170,.22),transparent 75%);filter:blur(18px);pointer-events:none;z-index:1;transform-origin:50% 0}
+.spot.l{left:2%;animation:spotL 6s ease-in-out infinite}
+.spot.r{right:2%;animation:spotR 6s ease-in-out infinite}
+@keyframes spotL{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(8deg)}}
+@keyframes spotR{0%,100%{transform:rotate(22deg)}50%{transform:rotate(-8deg)}}
+.spot{clip-path:polygon(45% 0,55% 0,100% 100%,0 100%)}
+.countdown.go{text-shadow:0 0 60px var(--violet),0 0 120px var(--pink),0 0 200px var(--gold)}
+.trophy{filter:drop-shadow(0 0 25px rgba(255,200,60,.9))}
+.wcard-in{position:relative;overflow:hidden}
+.wcard-in::before{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.12),transparent);transform:skewX(-20deg);animation:sweep 3.5s ease-in-out infinite}
+.draw-btn .spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff;pointer-events:none;animation:spark 1.6s ease-out infinite;opacity:0}
+.draw-btn:disabled .spark{display:none}
+@keyframes spark{0%{opacity:0;transform:translateY(0) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translateY(-40px) scale(0)}}
+@media (prefers-reduced-motion:reduce){.aurora,.spot,.logo::after,.bulbs i,#wheel .bulb{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.orb,.rays,.wheel-wrap::before,.reel-frame,.wcard{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="bg"><div class="aurora"></div><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div><div class="grid-bg"></div></div>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">🎟️</div>
+      <div><h1>TÓMBOLA DIGITAL</h1><p>Sorteo transparente y en vivo</p></div>
+    </div>
+    <div class="hbtns">
+      <button class="icon-btn" id="resetBtn" title="Borrar todo y comenzar de cero">🗑 Nuevo evento</button>
+      <button class="icon-btn" id="soundBtn" title="Sonido">🔊 Sonido</button>
+      <button class="icon-btn" id="fsBtn" title="Pantalla completa">⛶ Pantalla completa</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main>
+      <section class="card">
+        <div class="step-h"><div class="step-n" id="s1n">1</div><div><h2>Cargar participantes</h2><small>Obligatorio · archivo Excel (.xlsx, .xls) o .csv</small></div></div>
+        <label class="drop" id="drop" data-flip-id="filebox">
+          <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
+          <span class="big" id="dropIcon">📂</span>
+          <strong id="dropTitle">Arrastra tu Excel aquí o haz clic para seleccionarlo</strong>
+          <p id="dropSub">El archivo debe tener estas columnas:</p>
+          <div class="cols"><span>TALONARIO</span><span>NÚMERO (1-10)</span><span>NOMBRE</span><span>CONTACTO</span></div>
+        </label>
+        <div style="text-align:center" id="tplWrap"><button class="link" id="tplBtn">Descargar plantilla de ejemplo</button></div>
+        <div class="file-card" id="fileCard" data-flip-id="filebox" hidden>
+          <div class="fc-ic">📊</div>
+          <div class="fc-info"><b id="fcName"></b><span id="fcMeta"></span></div>
+          <span class="fc-ok">✓ Cargado</span>
+          <button class="mini" id="fcReplace">↻ Reemplazar</button>
+        </div>
+        <div id="stats"></div>
+        <div id="msgs"></div>
+        <div class="pp" id="pp" hidden>
+          <div class="pp-h">
+            <h3>Participantes por talonario</h3>
+            <div class="pp-search"><input id="ppSearch" placeholder="Buscar nombre o talonario…" autocomplete="off"></div>
+          </div>
+          <div class="pp-legend"><span><i class="c-sold"></i>Vendido</span><span><i class="c-free"></i>Sin vender</span><span><i class="c-won"></i>Ganador</span></div>
+          <div class="pp-grid" id="ppGrid"></div>
+        </div>
+      </section>
+
+      <section class="card locked" id="step2">
+        <div class="step-h"><div class="step-n" id="s2n">2</div><div><h2>Premios del sorteo</h2><small>Se sortean en orden, un premio por cada giro</small></div></div>
+        <div class="prize-add"><div class="prize-in"><input id="prize" maxlength="80" placeholder="Agregar otro premio…" autocomplete="off"></div><button class="add-btn" id="addPrize">+ Agregar</button></div>
+        <div id="plist"></div>
+        <label class="opt"><input type="checkbox" id="exclude" checked> Excluir a los ganadores de los próximos sorteos</label>
+        <label class="opt"><input type="checkbox" id="manual"> <span>Ruleta manual: <b>el operador detiene la ruleta del número</b> (botón o barra espaciadora)</span></label>
+        <button class="draw-btn" id="drawBtn" disabled><span id="drawLbl">🎲 SORTEAR GANADOR</span></button>
+        <div class="hint" id="hint">Primero carga el archivo Excel</div>
+      </section>
+    </main>
+
+    <aside class="card">
+      <div class="hist-h">
+        <h2>🏆 Ganadores</h2>
+        <div class="hist-actions">
+          <button class="mini" id="actaBtn" disabled title="Acta imprimible o en PDF">📄 Acta</button>
+          <button class="mini" id="expBtn" disabled>⬇ Excel</button>
+          <button class="mini" id="clrBtn" disabled>Limpiar</button>
+        </div>
+      </div>
+      <div id="hist"><div class="empty"><span>🎉</span>Aún no hay sorteos realizados</div></div>
+    </aside>
+  </div>
+</div>
+
+<!-- MODAL DE PREMIOS -->
+<div id="pmodal" class="modal"><div class="modal-card">
+  <div class="modal-ic">🎁</div>
+  <h2>Agrega los premios</h2>
+  <p id="mText">Define los premios que se sortearán. Se sortean en el orden de la lista.</p>
+  <div class="prize-add"><div class="prize-in"><input id="mPrize" maxlength="80" placeholder="Ej: Smart TV 55&quot;, Gift Card $50.000…" autocomplete="off"></div><button class="add-btn" id="mAdd">+ Agregar</button></div>
+  <div id="mlist"></div>
+  <button class="draw-btn" id="mDone" disabled>LISTO, IR AL SORTEO</button>
+  <div class="hint" id="mHint">Agrega al menos un premio para continuar</div>
+</div></div>
+
+<!-- ESCENARIO -->
+<div id="stage">
+  <div class="rays"></div>
+  <div class="spot l"></div><div class="spot r"></div>
+  <div class="flash" id="flash"></div>
+  <button class="close-x" id="closeX" title="Cerrar">✕</button>
+  <div class="stage-inner">
+    <div class="draw-id" id="drawId"></div>
+    <div class="prize-banner" id="pBanner"><small>Premio en juego</small><h2 id="pName"></h2></div>
+    <div class="cd-wrap"><div class="cd-ring" id="cdRing"></div><div class="countdown" id="cd"></div></div>
+    <div class="machines" id="machines">
+      <div class="machine idle" id="mReel">
+        <div class="lbl">TALONARIO</div>
+        <div class="reel-frame"><div class="bulbs" id="bulbs"></div><div class="reel" id="reel"><div class="line"></div><div class="strip" id="strip"></div></div></div>
+      </div>
+      <div class="machine idle" id="mWheel">
+        <div class="lbl">NÚMERO</div>
+        <div class="wheel-wrap">
+          <div class="pointer" id="pointer"></div>
+          <svg id="wheel" viewBox="0 0 400 400"></svg>
+          <div class="hub" id="hub">?</div>
+        </div>
+      </div>
+    </div>
+    <button class="stop-btn" id="stopBtn" hidden>⏹ DETENER RULETA<small>o presiona la barra espaciadora</small></button>
+    <div class="status" id="status"></div>
+    <div class="winner" id="winner"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const state = { entries: [], winners: [], prizes: [], sound: true, drawing: false, voided: [], pending: null, listHash: null };
+const nextPrize = () => state.prizes.find(p => !p.done);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rand(n){ const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+const keyOf = e => e.talonario + '|' + e.numero;
+
+/* ---------- sonido ---------- */
+/* motor de sonido sintetizado (Web Audio): sin archivos externos */
+const AU = (() => {
+  let ctx, master, noiseBuf;
+  function init(){
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return true; }
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = ctx.createDynamicsCompressor();
+      master = ctx.createGain(); master.gain.value = .9;
+      master.connect(comp).connect(ctx.destination);
+      const len = ctx.sampleRate * 2; noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      return true;
+    } catch (e) { return false; }
+  }
+  const on = () => state.sound && init();
+  function env(g, t, a, peak, dec){ g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + dec); }
+  function osc(type, freq, t, a, peak, dec, freqEnd){
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t + a + dec);
+    env(g, t, a, peak, dec); o.connect(g).connect(master); o.start(t); o.stop(t + a + dec + .05);
+  }
+  function noise(t, dur, type, freq, peak, q = 1, freqEnd){
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noiseBuf; s.loop = true; f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+    if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
+    env(g, t, .004, peak, dur); s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur + .05);
+  }
+  function brass(freq, t, dur, peak = .09){
+    const f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = 'lowpass'; f.Q.value = 2;
+    f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(3200, t + .06); f.frequency.exponentialRampToValueAtTime(1300, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + .03);
+    g.gain.setValueAtTime(peak, t + dur * .7); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    [1, 1.005, .995].forEach(det => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq * det; o.connect(f); o.start(t); o.stop(t + dur + .05); });
+    f.connect(g).connect(master);
+  }
+  return {
+    // clic del rodillo tipo tragamonedas
+    // v = velocidad normalizada 0..1: más rápido = más agudo y seco; al frenar, más grave y con más cuerpo
+    tick(v = 1){ if (!on()) return; const t = ctx.currentTime, p = (.62 + .38 * v) * (.94 + Math.random() * .12);
+      noise(t, .03 + .03 * (1 - v), 'bandpass', 3200 * p, .38 + .2 * (1 - v), 5); osc('triangle', 1700 * p, t, .001, .07 + .05 * (1 - v), .035); },
+    // clac de la ruleta al pasar cada número: el puntero golpea la clavija, baja de tono a medida que frena
+    clack(v = 1){ if (!on()) return; const t = ctx.currentTime, p = .55 + .45 * v;
+      noise(t, .04 + .05 * (1 - v), 'bandpass', 1800 * p, .42 + .3 * (1 - v), 3);
+      osc('square', 420 * p, t, .001, .05 + .06 * (1 - v), .04 + .05 * (1 - v), 180 * p);
+      if (v < .35) osc('sine', 140 * p, t, .002, .18 * (1 - v), .09); },
+    // número sin participante: golpe sordo
+    bonk(){ if (!on()) return; const t = ctx.currentTime;
+      osc('square', 180, t, .005, .12, .25, 70); noise(t, .15, 'lowpass', 500, .3); },
+    // redoble de tambor con crescendo; devuelve la función para detenerlo
+    roll(){
+      if (!on()) return () => {};
+      const t = ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), trem = ctx.createGain(), g = ctx.createGain();
+      const lfo = ctx.createOscillator(), lg = ctx.createGain();
+      s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = .7;
+      trem.gain.value = .5; lfo.type = 'square'; lfo.frequency.value = 24; lg.gain.value = .5; lfo.connect(lg).connect(trem.gain);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.08, t + .3); g.gain.linearRampToValueAtTime(.32, t + 5);
+      s.connect(f).connect(trem).connect(g).connect(master); s.start(t); lfo.start(t);
+      return () => { const n = ctx.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(Math.max(g.gain.value, .001), n); g.gain.exponentialRampToValueAtTime(.0001, n + .12); s.stop(n + .2); lfo.stop(n + .2); };
+    },
+    // golpe grave de la cuenta regresiva
+    boom(last){ if (!on()) return; const t = ctx.currentTime;
+      osc('sine', last ? 180 : 140, t, .005, .9, .45, 40); noise(t, .12, 'lowpass', 900, .35);
+      osc('triangle', last ? 880 : 587, t, .005, .12, .25); },
+    // campana al detenerse (parciales inarmónicos)
+    ding(mul = 1){ if (!on()) return; const t = ctx.currentTime, b = 880 * mul;
+      [[1, .22, 1.6], [2.76, .1, 1], [5.4, .06, .6], [8.93, .03, .35]].forEach(([r, v, d]) => osc('sine', b * r, t, .003, v, d));
+      osc('sine', b / 2, t, .003, .15, 1.2); noise(t, .08, 'highpass', 6000, .15); },
+    // subida de tensión antes de revelar al ganador
+    riser(dur = 1.5){ if (!on()) return; const t = ctx.currentTime;
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.Q.value = 3;
+      f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(7000, t + dur);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + dur); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .08);
+      s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur + .1);
+      osc('sawtooth', 110, t, dur * .9, .05, .1, 880); },
+    // whoosh al abrir el escenario
+    whoosh(){ if (!on()) return; noise(ctx.currentTime, .7, 'bandpass', 400, .4, 1.5, 4000); },
+    // pop al agregar premio
+    pop(){ if (!on()) return; osc('sine', 500, ctx.currentTime, .005, .25, .12, 1100); },
+    // fanfarria de bronces + platillo + destellos
+    win(){
+      if (!on()) return; const t = ctx.currentTime;
+      noise(t, 2.2, 'highpass', 5000, .45); noise(t, .25, 'lowpass', 200, .6); osc('sine', 120, t, .005, .8, .5, 45);
+      [[392, 0, .11], [392, .13, .11], [392, .26, .11], [523, .39, .28], [659, .68, .28]].forEach(([f, d, l]) => brass(f, t + d, l));
+      [523, 659, 784, 1047].forEach(f => brass(f, t + .98, 1.5, .07));
+      noise(t + .98, 1.8, 'highpass', 6000, .3);
+      for (let i = 0; i < 14; i++) osc('sine', 1800 + Math.random() * 2400, t + 1.1 + i * .09, .003, .05, .3);
+    }
+  };
+})();
+// compatibilidad con llamadas existentes
+const tone = () => AU.pop();
+const fanfare = () => AU.win();
+$('#soundBtn').onclick = e => { state.sound = !state.sound; e.currentTarget.textContent = state.sound ? '🔊 Sonido' : '🔇 Silencio'; save(); };
+$('#fsBtn').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+
+/* ---------- carga del Excel ---------- */
+const norm = v => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const ALIAS = {
+  talonario: ['TALONARIO', 'TALON', 'NTALONARIO'],
+  numero: ['NUMERO', 'NRO', 'NUM', 'N', 'NO', 'NUMEROS'],
+  nombre: ['NOMBRE', 'NOMBRES', 'NOMBRECOMPLETO', 'PARTICIPANTE'],
+  contacto: ['CONTACTO', 'TELEFONO', 'FONO', 'CELULAR', 'WHATSAPP']
+};
+function mapHeader(row){
+  const m = {};
+  row.forEach((h, i) => { const n = norm(h); for (const k in ALIAS) if (m[k] === undefined && ALIAS[k].includes(n)) m[k] = i; });
+  return m;
+}
+const cellStr = v => typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(v)) : String(v ?? '').trim();
+
+const drop = $('#drop'), fileIn = $('#file');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => e.dataTransfer.files[0] && loadFile(e.dataTransfer.files[0]));
+fileIn.onchange = () => fileIn.files[0] && loadFile(fileIn.files[0]);
+
+function loadFile(file){
+  if (typeof XLSX === 'undefined') return showMsg('err', 'No se pudo cargar el lector de Excel. Revisa tu conexión a internet y recarga la página.');
+  const rd = new FileReader();
+  rd.onload = ev => {
+    try {
+      const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true });
+      parseRows(rows, file.name);
+    } catch (err) { showMsg('err', 'No se pudo leer el archivo. Verifica que sea un Excel válido.'); }
+  };
+  rd.readAsArrayBuffer(file);
+  fileIn.value = '';
+}
+
+function parseRows(rows, name){
+  let hIdx = -1, map = {};
+  for (let i = 0; i < Math.min(rows.length, 15); i++){
+    const m = mapHeader(rows[i]);
+    if (Object.keys(m).length === 4){ hIdx = i; map = m; break; }
+    if (Object.keys(m).length > Object.keys(map).length) map = m;
+  }
+  if (hIdx < 0){
+    const missing = Object.keys(ALIAS).filter(k => map[k] === undefined).map(k => ({talonario:'TALONARIO',numero:'NÚMERO',nombre:'NOMBRE',contacto:'CONTACTO'})[k]);
+    return showMsg('err', `<b>Faltan columnas en el archivo:</b> ${missing.join(', ')}.<br>Usa la plantilla de ejemplo como referencia.`);
+  }
+  const entries = [], issues = [], seen = new Set();
+  let lastTal = '';
+  for (let i = hIdx + 1; i < rows.length; i++){
+    const r = rows[i];
+    if (!r || r.every(c => String(c).trim() === '')) continue;
+    const fila = i + 1;
+    // si la celda TALONARIO viene vacía (escrito solo en la primera fila del grupo o celdas combinadas),
+    // se hereda el talonario de la fila anterior
+    let talonario = cellStr(r[map.talonario]);
+    if (talonario) lastTal = talonario; else talonario = lastTal;
+    const numRaw = cellStr(r[map.numero]);
+    const numero = Number(numRaw);
+    const nombre = cellStr(r[map.nombre]);
+    const contacto = cellStr(r[map.contacto]);
+    if (!cellStr(r[map.nombre])) continue; // número no vendido (sin nombre): se ignora sin avisar
+    if (!talonario){ issues.push(`Fila ${fila}: sin talonario`); continue; }
+    if (!Number.isInteger(numero) || numero < 1 || numero > 10){ issues.push(`Fila ${fila}: número "${numRaw}" fuera del rango 1-10`); continue; }
+    if (!nombre){ issues.push(`Fila ${fila}: sin nombre`); continue; }
+    const e = { talonario, numero, nombre, contacto };
+    if (seen.has(keyOf(e))){ issues.push(`Fila ${fila}: talonario ${talonario} número ${numero} repetido`); continue; }
+    seen.add(keyOf(e)); entries.push(e);
+  }
+  if (!entries.length) return showMsg('err', 'El archivo no contiene participantes válidos.' + issueList(issues));
+  state.entries = entries; state.fileName = name; state.listHash = null;
+  fingerprint(entries).then(h => { state.listHash = h; save(); });
+  const animLoad = markLoaded(true);
+  showMsg(issues.length ? 'warn' : null, issues.length ? `<b>${issues.length} fila(s) omitida(s):</b>` + issueList(issues) : '');
+  renderStats(); renderPrizes(); updateBtn();
+  save();
+  // si hubo transformación animada, la ventana de premios espera a que termine para que se vea
+  if (animLoad) animateLoaded();
+  setTimeout(openPrizeModal, animLoad ? 1300 : 0);
+}
+// animate=true: la zona de carga se transforma (Flip) en la tarjeta del archivo. Devuelve si animó.
+function markLoaded(animate){
+  const anim = !!animate && canFlip() && !drop.hidden;
+  const flipState = anim ? Flip.getState(drop) : null;
+  drop.hidden = true; $('#tplWrap').hidden = true;
+  $('#fileCard').hidden = false; $('#pp').hidden = false;
+  const tal = new Set(state.entries.map(e => e.talonario)).size;
+  $('#fcName').textContent = state.fileName || 'Participantes cargados';
+  $('#fcMeta').textContent = `${state.entries.length} números vendidos · ${tal} talonarios`;
+  $('#s1n').classList.add('done'); $('#s1n').textContent = '✓';
+  $('#step2').classList.remove('locked');
+  if (flipState) Flip.from(flipState, { targets: '#fileCard', duration: .8, ease: 'power3.inOut', absolute: true });
+  return anim;
+}
+// entrada escalonada del contenido de la tarjeta, estadísticas y grilla
+// (fromTo con valores explícitos + transición CSS desactivada mientras anima: varios de estos elementos
+//  tienen "transition" en CSS y con from() GSAP leía un valor final equivocado y quedaban a medio camino)
+function animateLoaded(){
+  const end = { clearProps: 'transition,transform,opacity' };
+  gsap.set('#fileCard .fc-ic, #fileCard .fc-info > *, #fileCard .fc-ok, #fcReplace, #stats .stat, #pp', { transition: 'none' });
+  gsap.timeline({ delay: .35 })
+    .fromTo('#fileCard .fc-ic', { scale: 0, rotation: -120 }, { scale: 1, rotation: 0, duration: .7, ease: 'back.out(2.2)', ...end })
+    .fromTo('#fileCard .fc-info > *', { x: -24, opacity: 0 }, { x: 0, opacity: 1, stagger: .08, duration: .45, ease: 'power3.out', ...end }, '<.1')
+    .fromTo('#fileCard .fc-ok, #fcReplace', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, stagger: .08, duration: .5, ease: 'back.out(2.5)', ...end }, '<.1')
+    .fromTo('#stats .stat', { y: 40, opacity: 0, scale: .85 }, { y: 0, opacity: 1, scale: 1, stagger: .08, duration: .6, ease: 'back.out(1.7)', ...end }, '<')
+    .fromTo('#pp', { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .6, ease: 'power3.out', ...end }, '<.2');
+}
+$('#fcReplace').onclick = () => fileIn.click();
+
+/* ---------- panel de participantes ---------- */
+function renderParticipants(){
+  if (!state.entries.length) return;
+  const q = norm($('#ppSearch').value);
+  const won = new Set(state.winners.map(keyOf));
+  const groups = new Map();
+  state.entries.forEach(e => { if (!groups.has(e.talonario)) groups.set(e.talonario, []); groups.get(e.talonario).push(e); });
+  const cards = [];
+  for (const [t, list] of groups){
+    if (q && !norm(t).includes(q) && !list.some(e => norm(e.nombre).includes(q))) continue;
+    const byNum = new Map(list.map(e => [e.numero, e]));
+    const names = [...new Set(list.map(e => e.nombre))];
+    const hasWin = list.some(e => won.has(keyOf(e)));
+    let cells = '';
+    for (let n = 1; n <= 10; n++){
+      const e = byNum.get(n);
+      const cls = !e ? '' : (won.has(keyOf(e)) ? 'w' : 's');
+      cells += `<i class="${cls}" title="${e ? esc(`N° ${n} · ${e.nombre}`) : `N° ${n} · sin vender`}">${n}</i>`;
+    }
+    cards.push(`<div class="tal ${hasWin ? 'has-win' : ''}" data-flip-id="tal-${esc(t)}" style="--i:${Math.min(cards.length, 24)}">
+      <div class="tal-h"><b>#${esc(t)}</b><span>${list.length}/10${hasWin ? ' · 🏆' : ''}</span></div>
+      <div class="tal-n" title="${esc(names.join(', '))}">${names.length === 1 ? esc(names[0]) : `${names.length} participantes`}</div>
+      <div class="cells">${cells}</div></div>`);
+  }
+  // la cascada CSS solo en la primera carga; después las tarjetas se mueven con Flip
+  $('#ppGrid').classList.toggle('no-anim', $('#ppGrid').children.length > 0);
+  $('#ppGrid').innerHTML = cards.length ? cards.join('') : '<div class="pp-empty">Sin resultados para la búsqueda</div>';
+}
+// al buscar, las tarjetas que quedan se deslizan a su nuevo lugar y las que aparecen entran con rebote
+$('#ppSearch').addEventListener('input', () => {
+  if (!canFlip()) return renderParticipants();
+  const st = Flip.getState('#ppGrid .tal');
+  renderParticipants();
+  Flip.from(st, { targets: '#ppGrid .tal', duration: .5, ease: 'power2.inOut',
+    onEnter: els => gsap.fromTo(els, { opacity: 0, scale: .6 }, { opacity: 1, scale: 1, duration: .4, ease: 'back.out(1.8)', stagger: .015 }) });
+});
+
+/* ---------- huella SHA-256 del listado cargado (para el acta) ---------- */
+async function fingerprint(entries){
+  try {
+    const txt = entries.map(e => [e.talonario, e.numero, e.nombre, e.contacto].join('|')).join('\n');
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+  } catch (e) { return null; }
+}
+
+/* ---------- memoria (sobrevive a recargas) ---------- */
+// v2: lector corregido (hereda TALONARIO vacío). Las sesiones v1 se cargaron mal y se descartan.
+const STORE = 'tombola_digital_v2';
+try { localStorage.removeItem('tombola_digital_v1'); } catch (e) {}
+function save(){
+  try {
+    localStorage.setItem(STORE, JSON.stringify({
+      entries: state.entries, fileName: state.fileName, prizes: state.prizes,
+      winners: state.winners, exclude: $('#exclude').checked, sound: state.sound,
+      manual: $('#manual').checked, listHash: state.listHash, pending: state.pending, voided: state.voided
+    }));
+  } catch (e) {}
+}
+function restore(){
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) {}
+  if (!d) return;
+  state.sound = d.sound !== false;
+  $('#soundBtn').textContent = state.sound ? '🔊 Sonido' : '🔇 Silencio';
+  $('#exclude').checked = d.exclude !== false;
+  $('#manual').checked = !!d.manual;
+  state.listHash = d.listHash || null;
+  state.voided = Array.isArray(d.voided) ? d.voided : [];
+  // un sorteo manual interrumpido por una recarga queda anulado (no se puede "repetir hasta que salga")
+  if (d.pending){ state.voided.push({ ...d.pending, motivo: 'Página recargada antes de terminar' }); state.pending = null; }
+  state.prizes = Array.isArray(d.prizes) ? d.prizes : [];
+  state.winners = (Array.isArray(d.winners) ? d.winners : []).map(w => ({ ...w, hora: new Date(w.hora) }));
+  if (Array.isArray(d.entries) && d.entries.length){
+    state.entries = d.entries; state.fileName = d.fileName;
+    markLoaded();
+    showMsg('warn', `🔄 Se recuperó la sesión anterior: ${state.entries.length} participantes, ${state.prizes.length} premio(s) y ${state.winners.length} ganador(es).`
+      + (d.pending ? `<br>⚠️ El sorteo <b>${esc(d.pending.id)}</b> (${esc(d.pending.premio)}) se interrumpió antes de terminar y quedó <b>anulado</b> en el acta. El premio sigue pendiente.` : ''));
+    if (d.pending) save();
+    if (!state.listHash) fingerprint(state.entries).then(h => { state.listHash = h; save(); });
+  }
+  renderStats(); renderPrizes(); renderHist(); updateBtn();
+  if (state.entries.length && !state.prizes.length) openPrizeModal();
+}
+$('#resetBtn').onclick = () => {
+  if (!confirm('¿Comenzar un evento nuevo? Se borrarán los participantes, premios y ganadores guardados.')) return;
+  try { localStorage.removeItem(STORE); } catch (e) {}
+  location.reload();
+};
+
+/* ---------- premios ---------- */
+function openPrizeModal(){
+  $('#mText').innerHTML = `Se cargaron <b style="color:var(--gold)">${state.entries.length} participantes</b>. Ahora agrega los premios que se sortearán; se sortean en el orden de la lista.`;
+  $('#pmodal').classList.add('show');
+  if (typeof gsap !== 'undefined' && !reduceFx){
+    const c = $('.modal-card'); c.style.animation = 'none';
+    gsap.fromTo(c, { opacity: 0, scale: .6, y: 70, rotationX: 25, transformPerspective: 900 },
+      { opacity: 1, scale: 1, y: 0, rotationX: 0, duration: 1, ease: 'elastic.out(1,.65)' });
+  }
+  setTimeout(() => $('#mPrize').focus(), 200);
+}
+const newId = () => Math.random().toString(36).slice(2, 9);
+function addPrize(input){
+  const v = input.value.trim();
+  if (!v){ input.focus(); return; }
+  state.prizes.push({ id: newId(), name: v, done: false });
+  input.value = ''; input.focus();
+  AU.pop();
+  renderPrizes(true); renderStats(); updateBtn(); save();
+}
+// scope distingue la lista del panel ('p') y la del modal ('m') para que Flip no las confunda
+function prizeListHtml(scope){
+  if (!state.prizes.length) return '<div class="pempty">Aún no hay premios agregados</div>';
+  const nx = nextPrize();
+  return `<div class="plist${typeof gsap !== 'undefined' ? ' no-anim' : ''}">` + state.prizes.map((p, i) => {
+    if (!p.id) p.id = newId();
+    const cls = p.done ? 'done' : (p === nx ? 'next' : '');
+    const sub = p.done ? `Ganador: ${esc(p.winner)}` : (p === nx ? 'Próximo en sortearse' : 'Pendiente');
+    const acts = p.done ? '' : `<div class="pa">
+      <button data-act="up" data-i="${i}" title="Subir" ${i === 0 || state.prizes[i - 1].done ? 'disabled' : ''}>▲</button>
+      <button data-act="down" data-i="${i}" title="Bajar" ${i === state.prizes.length - 1 ? 'disabled' : ''}>▼</button>
+      <button data-act="del" data-i="${i}" title="Quitar">✕</button></div>`;
+    return `<div class="pitem ${cls}" data-flip-id="${scope}-${p.id}"><div class="pn">${p.done ? '✓' : i + 1}</div><div class="pt">${esc(p.name)}<small>${sub}</small></div>${acts}</div>`;
+  }).join('') + '</div>';
+}
+// animate=true: los premios se reordenan con Flip y los nuevos entran con rebote
+function renderPrizes(animate){
+  const sel = '#plist .pitem, #mlist .pitem';
+  const st = animate && canFlip() ? Flip.getState(sel) : null;
+  $('#plist').innerHTML = prizeListHtml('p'); $('#mlist').innerHTML = prizeListHtml('m');
+  if (st) Flip.from(st, { targets: sel, duration: .5, ease: 'power3.inOut',
+    onEnter: els => gsap.fromTo(els, { opacity: 0, scale: .7, y: -14 }, { opacity: 1, scale: 1, y: 0, duration: .55, ease: 'back.out(2.2)' }) });
+  const pend = state.prizes.filter(p => !p.done).length;
+  $('#mDone').disabled = !pend;
+  $('#mHint').textContent = pend ? `${pend} premio(s) listo(s) para sortear` : 'Agrega al menos un premio para continuar';
+  $('#s2n').classList.toggle('done', pend > 0);
+  $('#s2n').textContent = pend > 0 ? '✓' : '2';
+}
+function onPrizeAction(e){
+  const b = e.target.closest('button[data-act]'); if (!b || state.drawing) return;
+  const i = +b.dataset.i, a = state.prizes, act = b.dataset.act;
+  const apply = () => {
+    if (act === 'del') a.splice(i, 1);
+    if (act === 'up' && i > 0) [a[i - 1], a[i]] = [a[i], a[i - 1]];
+    if (act === 'down' && i < a.length - 1) [a[i + 1], a[i]] = [a[i], a[i + 1]];
+    renderPrizes(true); renderStats(); updateBtn(); save();
+  };
+  // al quitar, el premio sale deslizándose y luego el resto sube con Flip
+  if (act === 'del' && canFlip()){
+    const item = b.closest('.pitem');
+    gsap.set(item, { pointerEvents: 'none' });
+    gsap.to(item, { x: 80, opacity: 0, scale: .9, duration: .25, ease: 'power2.in', onComplete: apply });
+  } else apply();
+}
+$('#plist').addEventListener('click', onPrizeAction);
+$('#mlist').addEventListener('click', onPrizeAction);
+$('#mAdd').onclick = () => addPrize($('#mPrize'));
+$('#mPrize').addEventListener('keydown', e => { if (e.key === 'Enter') addPrize($('#mPrize')); });
+$('#addPrize').onclick = () => addPrize($('#prize'));
+$('#prize').addEventListener('keydown', e => { if (e.key === 'Enter') addPrize($('#prize')); });
+$('#mDone').onclick = () => {
+  if (!nextPrize()) return;
+  const close = () => { $('#pmodal').classList.remove('show'); $('#drawBtn').focus(); };
+  if (typeof gsap === 'undefined' || reduceFx) return close();
+  gsap.to('.modal-card', { opacity: 0, scale: .85, y: -40, duration: .3, ease: 'power2.in', onComplete: () => {
+    close(); gsap.set('.modal-card', { clearProps: 'all' });
+    // el botón de sorteo "llama" la atención al quedar listo
+    gsap.fromTo('#drawBtn', { scale: .94 }, { scale: 1, duration: 1, ease: 'elastic.out(1,.35)' });
+  } });
+};
+const issueList = a => a.length ? '<ul>' + a.slice(0, 6).map(x => `<li>${esc(x)}</li>`).join('') + (a.length > 6 ? `<li>… y ${a.length - 6} más</li>` : '') + '</ul>' : '';
+function showMsg(type, html){ $('#msgs').innerHTML = type ? `<div class="alert ${type}">${html}</div>` : ''; }
+
+function available(){
+  if (!$('#exclude').checked) return state.entries;
+  const won = new Set(state.winners.map(keyOf));
+  return state.entries.filter(e => !won.has(keyOf(e)));
+}
+let prevStats = null;
+function renderStats(){
+  if (!state.entries.length) return;
+  const vals = [state.entries.length, new Set(state.entries.map(e => e.talonario)).size, available().length, state.prizes.filter(p => !p.done).length];
+  if (!$('#stats .stats')){
+    $('#stats').innerHTML = '<div class="stats">' + ['Participantes', 'Talonarios', 'Disponibles', 'Premios pendientes']
+      .map(l => `<div class="stat"><b>0</b><span>${l}</span></div>`).join('') + '</div>';
+    prevStats = [0, 0, 0, 0];
+  }
+  document.querySelectorAll('#stats .stat b').forEach((b, i) => {
+    countUp(b, prevStats[i], vals[i]);
+    if (prevStats[i] !== vals[i] && prevStats[i] !== 0){ const s = b.parentElement; s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); }
+  });
+  prevStats = vals;
+  renderParticipants();
+}
+function countUp(el, from, to){
+  if (from === to){ el.textContent = to; return; }
+  const t0 = performance.now(), d = 900;
+  const f = n => { const p = Math.min(1, (n - t0) / d); el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+function updateBtn(){
+  const has = state.entries.length > 0, pz = nextPrize(), av = available().length;
+  let hint = '';
+  if (!has) hint = 'Primero carga el archivo Excel';
+  else if (!av) hint = 'Todos los participantes ya resultaron ganadores';
+  else if (!state.prizes.length) hint = 'Agrega al menos un premio para habilitar el sorteo';
+  else if (!pz) hint = 'Todos los premios fueron sorteados · agrega más para continuar';
+  else hint = `${av} participante(s) en la tómbola`;
+  $('#hint').textContent = hint;
+  $('#drawLbl').textContent = pz && has ? `🎲 SORTEAR: ${pz.name}` : '🎲 SORTEAR GANADOR';
+  $('#drawBtn').disabled = !(has && av && pz) || state.drawing;
+}
+$('#exclude').addEventListener('change', () => { renderStats(); updateBtn(); save(); });
+$('#manual').addEventListener('change', save);
+
+/* ---------- plantilla ---------- */
+$('#tplBtn').onclick = () => {
+  if (typeof XLSX === 'undefined') return;
+  const names = ['Ana Rojas', 'Pedro Soto', 'Camila Muñoz', 'Diego Pérez', 'Valentina Díaz', 'Matías Silva', 'Fernanda Torres', 'Joaquín Vera', 'Javiera Fuentes', 'Tomás Castro'];
+  const aoa = [['TALONARIO', 'NÚMERO', 'NOMBRE', 'CONTACTO']];
+  for (let t = 1; t <= 3; t++) for (let n = 1; n <= 10; n++) aoa.push([100 + t, n, names[(n + t) % 10], '+5691234' + String(1000 + t * 100 + n).slice(-4)]);
+  const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{wch:12},{wch:10},{wch:26},{wch:18}];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Participantes');
+  XLSX.writeFile(wb, 'plantilla_tombola.xlsx');
+};
+
+/* ---------- ocultar teléfono ---------- */
+function maskPhone(s){
+  const a = String(s ?? '').split(''); let c = 0;
+  for (let i = a.length - 1; i >= 0 && c < 3; i--) if (/\d/.test(a[i])){ a[i] = 'X'; c++; }
+  return a.join('');
+}
+const maskHtml = s => esc(maskPhone(s)).replace(/X/g, '<span class="x">X</span>');
+
+/* ---------- ruleta (SVG) ---------- */
+const COLORS = ['#7c5cff', '#ff4fa3', '#29d8ff', '#ff9f1c', '#3ee08f', '#7c5cff', '#ff4fa3', '#29d8ff', '#ff9f1c', '#3ee08f'];
+function buildWheel(){
+  const C = 200, R = 196, pt = (a, r) => [C + r * Math.sin(a * Math.PI / 180), C - r * Math.cos(a * Math.PI / 180)];
+  let svg = '<defs><radialGradient id="shade"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".35"/></radialGradient></defs>';
+  for (let i = 0; i < 10; i++){
+    const [x1, y1] = pt(i * 36, R), [x2, y2] = pt((i + 1) * 36, R), mid = i * 36 + 18;
+    svg += `<g class="seg" data-n="${i + 1}"><path d="M${C},${C} L${x1},${y1} A${R},${R} 0 0 1 ${x2},${y2} Z" fill="${COLORS[i]}" stroke="#0c0a24" stroke-width="3"/>
+      <text x="${C}" y="${C - 140}" transform="rotate(${mid} ${C} ${C})">${i + 1}</text></g>`;
+  }
+  svg += `<circle cx="${C}" cy="${C}" r="${R}" fill="url(#shade)" pointer-events="none"/>`;
+  for (let i = 0; i < 10; i++){ const [x, y] = pt(i * 36, R - 6); svg += `<circle class="bulb ${i % 2 ? 'odd' : ''}" cx="${x}" cy="${y}" r="5" fill="#fff8d6"/>`; }
+  $('#wheel').innerHTML = svg;
+}
+buildWheel();
+
+/* ---------- animaciones del sorteo (GSAP) ---------- */
+const HAS_GSAP = typeof gsap !== 'undefined';
+const HAS_SCRAMBLE = HAS_GSAP && !!window.ScrambleTextPlugin;
+const reduceFx = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (HAS_GSAP){
+  gsap.registerPlugin(...[window.CustomEase, window.CustomBounce, window.CustomWiggle, window.SplitText, window.ScrambleTextPlugin, window.Flip].filter(Boolean));
+  // sin "lag smoothing": si un fotograma se demora (confeti, equipo lento), la animación no se alarga
+  gsap.ticker.lagSmoothing(0);
+  if (window.CustomWiggle) CustomWiggle.create('pointerWiggle', { wiggles: 3, type: 'easeOut' });
+  if (window.CustomBounce) CustomBounce.create('trophyBounce', { strength: .55, squash: 2.5, squashID: 'trophyBounce-squash' });
+}
+const BOUNCE = HAS_GSAP && window.CustomBounce ? 'trophyBounce' : 'bounce.out';
+const canFlip = () => HAS_GSAP && !!window.Flip && !reduceFx;
+
+function shake(){ if (reduceFx) return; const s = $('.stage-inner'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); }
+function flash(){ const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+function setStatus(t){
+  const s = $('#status'); s.textContent = t;
+  if (HAS_GSAP && t) gsap.fromTo(s, { y: 12, filter: 'blur(6px)' }, { y: 0, filter: 'blur(0px)', duration: .45, ease: 'power3.out' });
+}
+// divide un texto en letras (SplitText); revert() lo deja como estaba
+function splitChars(el){
+  if (!window.SplitText) return null;
+  const s = new SplitText(el, { type: 'words,chars', charsClass: 'ch', wordsClass: 'wd' });
+  el.classList.add('split');
+  return { chars: s.chars, revert(){ s.revert(); el.classList.remove('split'); } };
+}
+
+// 1) entrada del premio: las letras caen una a una y hacen una ola
+function bannerTl(prize){
+  const h2 = $('#pName'); h2.textContent = prize;
+  const tl = gsap.timeline();
+  tl.fromTo('#pBanner small', { opacity: 0, y: -20, letterSpacing: '22px' }, { opacity: 1, y: 0, letterSpacing: '6px', duration: .7, ease: 'power3.out' });
+  const sp = splitChars(h2);
+  if (sp){
+    tl.from(sp.chars, { y: -160, rotationX: -110, scale: 1.8, opacity: 0, transformPerspective: 600, duration: .85, ease: 'back.out(2.2)', stagger: .04 }, '-=.35')
+      .to(sp.chars, { keyframes: [{ y: -14, duration: .14, ease: 'power2.out' }, { y: 0, duration: .45, ease: 'bounce.out' }], stagger: .028 }, '+=.05')
+      .add(() => sp.revert());
+  } else tl.from(h2, { y: -60, opacity: 0, scale: .8, duration: .8, ease: 'back.out(2)' }, '-=.3');
+  return tl;
+}
+
+// 2) cuenta regresiva 3-2-1 en 3D con anillo expansivo
+function countdownTl(){
+  const cd = $('#cd'), ring = $('#cdRing');
+  const tl = gsap.timeline({ onStart: () => cd.classList.add('go'), onComplete: () => { cd.classList.remove('go'); gsap.set(ring, { opacity: 0 }); } });
+  ['3', '2', '1'].forEach(n => {
+    tl.add(() => { cd.textContent = n; AU.boom(n === '1'); })
+      .fromTo(cd, { scale: 2.8, rotationX: -85, opacity: 0, filter: 'blur(14px)' }, { scale: 1, rotationX: 0, opacity: 1, filter: 'blur(0px)', duration: .45, ease: 'back.out(2)' })
+      .fromTo(ring, { scale: .3, opacity: 1 }, { scale: 2.4, opacity: 0, duration: .7, ease: 'power2.out' }, '<.05')
+      .to(cd, { scale: .4, opacity: 0, filter: 'blur(10px)', duration: .3, ease: 'power2.in' }, '+=.05');
+  });
+  return tl;
+}
+
+// 3) entrada de las máquinas (rodillo activo, ruleta en espera)
+function machinesInTl(){
+  $('#machines').classList.add('show');
+  return gsap.timeline()
+    .fromTo('#mReel', { scale: .4, opacity: 0, y: 80, filter: 'grayscale(0)' }, { scale: 1, opacity: 1, y: 0, duration: .9, ease: 'back.out(1.7)' })
+    .fromTo('#mWheel', { scale: .4, opacity: 0, y: 80, filter: 'grayscale(.7)' }, { scale: .85, opacity: .3, y: 0, duration: .9, ease: 'back.out(1.7)' }, '<.12');
+}
+
+// 4) rodillo del talonario: acelera y frena hasta el talonario sorteado, sin amagues
+function reelTl(winTal){
+  const pool = [...new Set(state.entries.map(e => e.talonario))];
+  const items = [];
+  for (let i = 0; i < 45; i++) items.push(pool[rand(pool.length)]);
+  items.push(winTal);
+  const strip = $('#strip'), reel = $('#reel');
+  reel.classList.remove('landed');
+  strip.innerHTML = items.map(t => `<div class="${String(t).length > 5 ? 'long' : ''}">${esc(t)}</div>`).join('');
+  const h = strip.firstElementChild.offsetHeight, target = (items.length - 1) * h;
+  let last = 0, prev = 0, stopRoll = () => {};
+  const upd = () => {
+    const y = -gsap.getProperty(strip, 'y'), idx = Math.round(y / h);
+    const v = Math.abs(y - prev); prev = y;
+    if (idx !== last){ last = idx; AU.tick(Math.min(1, v / (h * .3))); }
+    if (!reduceFx) strip.style.filter = `blur(${Math.min(6, v / 10).toFixed(1)}px)`;
+  };
+  gsap.set(strip, { y: 0 });
+  // acelera y frena con desaceleración constante hasta el talonario, sin pasarse ni rebotar hacia atrás
+  const UP = h * 4, V = 2 * UP / .45, decel = 2 * (target - UP) / V;
+  return gsap.timeline({ onStart: () => { stopRoll = AU.roll(); $('#bulbs').classList.add('fast'); $('#stage').classList.add('spinning'); } })
+    .to(strip, { y: -UP, duration: .45, ease: 'power2.in', onUpdate: upd })
+    .to(strip, { y: -target, duration: decel, ease: 'power2.out', onUpdate: upd })
+    .add(() => {
+      strip.style.filter = 'none'; reel.classList.add('landed');
+      stopRoll(); AU.ding(); shake();
+      $('#bulbs').classList.remove('fast'); $('#stage').classList.remove('spinning');
+    });
+}
+
+// 5) paso del rodillo a la ruleta
+function toWheelTl(){
+  return gsap.timeline()
+    .to('#mReel', { scale: .82, opacity: .55, filter: 'grayscale(.5)', duration: .7, ease: 'power2.inOut' })
+    .fromTo('#mWheel .wheel-wrap', { rotation: -200 }, { rotation: 0, duration: 1.1, ease: 'back.out(1.3)' }, '<')
+    .to('#mWheel', { scale: 1, opacity: 1, filter: 'grayscale(0)', duration: .9, ease: 'back.out(1.6)' }, '<');
+}
+
+// 6) ruleta del número: física honesta. Acelera, luego frena con desaceleración constante
+//    (como el roce real) y se detiene donde cae. Nunca retrocede ni se corrige.
+const WHEEL_V = 2 * 300 / .7;                          // velocidad de crucero tras el arranque: ~857°/s
+// número bajo el puntero para una rotación dada (el mismo cálculo que se ve en pantalla)
+const numAt = rot => Math.floor((((360 - (rot % 360)) % 360)) / 36) + 1;
+// sonido y puntero: cada vez que una clavija (borde de sector) pasa bajo el puntero
+function wheelTicker(){
+  const wheel = $('#wheel'), pointer = $('#pointer');
+  let last = Math.floor(gsap.getProperty(wheel, 'rotation') / 36), pr = null, pt = 0;
+  return () => {
+    const rot = gsap.getProperty(wheel, 'rotation'), now = performance.now();
+    const v = pr === null ? 1 : Math.min(1, Math.abs(rot - pr) / Math.max(1, now - pt) * 1000 / WHEEL_V);
+    pr = rot; pt = now;
+    const seg = Math.floor(rot / 36);
+    if (seg === last) return;
+    last = seg; AU.clack(v);
+    const amp = -10 - 12 * (1 - v);                    // al frenar, el puntero se dobla más con cada clavija
+    if (window.CustomWiggle) gsap.fromTo(pointer, { rotation: 0 }, { rotation: amp, duration: .3, ease: 'pointerWiggle', overwrite: true });
+    else gsap.fromTo(pointer, { rotation: 0 }, { rotation: amp, duration: .08, yoyo: true, repeat: 1, overwrite: true });
+  };
+}
+// anuncio del número una vez detenida la ruleta
+function wheelLandTl(num, stopRoll){
+  return gsap.timeline()
+    .add(() => {}, '+=.35')                            // pausa breve ya detenida antes de anunciar
+    .add(() => {
+      $('#wheel').querySelector(`.seg[data-n="${num}"]`).classList.add('win');
+      $('#hub').textContent = num;
+      stopRoll(); AU.ding(1.25); shake();
+      $('#stage').classList.remove('spinning');
+    })
+    .fromTo('#hub', { scale: .3 }, { scale: 1, duration: .8, ease: 'elastic.out(1,.4)', immediateRender: false });
+}
+// modo automático: el número ya está sorteado; el punto de parada dentro del sector,
+// las vueltas y la duración varían en cada giro
+function wheelTl(num){
+  const wheel = $('#wheel'), pointer = $('#pointer');
+  const jitter = rand(27) - 13;                       // ±13° dentro de un sector de 36° (no siempre al centro)
+  const turns = 6 + rand(3);                          // 6 a 8 vueltas
+  const target = 360 * turns + (360 - ((num - 1) * 36 + 18)) + jitter;
+  const decel = 2 * (target - 300) / WHEEL_V;         // power2.out arranca a la misma velocidad → sin saltos
+  gsap.set(wheel, { rotation: 0, transformOrigin: '50% 50%' });
+  gsap.set(pointer, { transformOrigin: '50% 0%' });
+  const upd = wheelTicker();
+  let stopRoll = () => {};
+  return gsap.timeline({ onStart: () => { stopRoll = AU.roll(); $('#stage').classList.add('spinning'); } })
+    .to(wheel, { rotation: 300, duration: .7, ease: 'power2.in', onUpdate: upd })
+    .to(wheel, { rotation: target, duration: decel, ease: 'power2.out', onUpdate: upd })
+    .add(wheelLandTl(num, () => stopRoll()));
+}
+
+// modo manual: la ruleta gira a velocidad constante hasta que el operador presiona DETENER.
+// Desde ese instante frena con una distancia de frenado aleatoria (1,5 a 3,5 vueltas), así que nadie
+// puede "apuntar" a un número: el resultado es simplemente donde se detiene.
+let stopRequest = null;
+function waitStop(){
+  return new Promise(res => {
+    const btn = $('#stopBtn');
+    btn.hidden = false;
+    if (HAS_GSAP) gsap.fromTo(btn, { scale: .4, opacity: 0 }, { scale: 1, opacity: 1, duration: .5, ease: 'back.out(2.2)', clearProps: 'transform,opacity' });
+    stopRequest = () => { stopRequest = null; btn.hidden = true; res(); };
+    btn.onclick = () => stopRequest && stopRequest();
+  });
+}
+document.addEventListener('keydown', e => {
+  if (stopRequest && (e.code === 'Space' || e.key === ' ' || e.key === 'Enter')){ e.preventDefault(); stopRequest(); }
+});
+$('#wheel').addEventListener('click', () => stopRequest && stopRequest());
+// un giro manual completo; devuelve el número donde se detuvo
+async function freeSpin(){
+  const wheel = $('#wheel');
+  gsap.set(wheel, { transformOrigin: '50% 50%' });
+  gsap.set('#pointer', { transformOrigin: '50% 0%' });
+  const upd = wheelTicker();
+  const stopRoll = AU.roll(); $('#stage').classList.add('spinning');
+  const r0 = gsap.getProperty(wheel, 'rotation');
+  await gsap.to(wheel, { rotation: r0 + 300, duration: .7, ease: 'power2.in', onUpdate: upd });
+  // giro continuo hacia adelante (un tramo muy largo, sin "repeat" para que el ángulo nunca vuelva atrás)
+  const cruise = gsap.to(wheel, { rotation: r0 + 300 + 360 * 2000, duration: 360 * 2000 / WHEEL_V, ease: 'none', onUpdate: upd });
+  await waitStop();
+  cruise.kill();
+  const from = gsap.getProperty(wheel, 'rotation');
+  const dist = 540 + rand(720) + rand(1000) / 1000;   // distancia de frenado aleatoria (criptográfica)
+  const end = from + dist;
+  await gsap.to(wheel, { rotation: end, duration: 2 * dist / WHEEL_V, ease: 'power2.out', onUpdate: upd });
+  const num = numAt(end);
+  return { num, stopRoll };
+}
+// gira hasta caer en un número con participante disponible; si cae en uno vacío se vuelve a girar
+async function manualWheel(availNums){
+  let attempts = 0;
+  for (;;){
+    attempts++;
+    setStatus(attempts === 1 ? 'Presiona DETENER cuando quieras' : `Intento ${attempts} · presiona DETENER`);
+    const { num, stopRoll } = await freeSpin();
+    if (availNums.has(num)){
+      setStatus('');
+      await wheelLandTl(num, stopRoll);
+      return { num, attempts };
+    }
+    stopRoll(); AU.bonk(); $('#stage').classList.remove('spinning');
+    const seg = $('#wheel').querySelector(`.seg[data-n="${num}"]`);
+    // parpadeo del número vacío; se quita la transición CSS mientras dura y al final se limpian los estilos
+    // en línea para que vuelva a quedar atenuado por su clase "off"
+    gsap.timeline({ onComplete: () => { seg.style.opacity = ''; seg.style.transition = ''; } })
+      .set(seg, { transition: 'none' })
+      .to(seg, { opacity: 1, duration: .15, ease: 'none', yoyo: true, repeat: 5 });
+    setStatus(`Cayó en el N° ${num}: sin participante disponible · se vuelve a girar`);
+    await sleep(2200);
+  }
+}
+
+// tarjeta del ganador (filled=false deja los datos vacíos para descifrarlos con ScrambleText)
+function buildWinner(w, prize, filled){
+  $('#winner').innerHTML = `<div class="wcard"><div class="wcard-in">
+    <div class="trophy-wrap"><div class="trophy-glow"></div><div class="trophy">🏆</div></div>
+    <h3>¡Tenemos ganador!</h3>
+    <div class="wprize">🎁 ${esc(prize)}</div>
+    <div class="wgrid">
+      <div class="wcell hl"><small>TALONARIO</small><b id="wTal">${filled ? esc(w.talonario) : ''}</b></div>
+      <div class="wcell hl"><small>NÚMERO</small><b id="wNum">${filled ? w.numero : ''}</b></div>
+      <div class="wcell name"><small>NOMBRE</small><b id="wName">${filled ? esc(w.nombre) : ''}</b></div>
+      <div class="wcell contact"><small>CONTACTO</small><b id="wCont">${filled ? (maskHtml(w.contacto) || '—') : ''}</b></div>
+    </div>
+    <div class="wbtns"><button class="primary" id="nextBtn">Siguiente sorteo</button><button id="againBtn">Repetir celebración 🎉</button></div>
+  </div></div>`;
+}
+
+// 7) revelación: tarjeta gira en 3D, trofeo cae con rebote, título letra a letra y datos que se "descifran"
+function winnerTl(w){
+  const tl = gsap.timeline();
+  tl.to(['#mReel', '#mWheel'], { scale: .5, opacity: 0, y: -50, duration: .45, ease: 'power2.in', stagger: .08 })
+    .add(() => {
+      $('#machines').classList.remove('show'); setStatus('');
+      $('#winner').classList.add('show');
+      flash(); shake(); fanfare(); celebrate();
+    })
+    .from('.wcard', { rotationY: -110, scale: .4, opacity: 0, transformPerspective: 1400, duration: 1.1, ease: 'back.out(1.3)' })
+    .from('.trophy-wrap', { y: -360, duration: 1.5, ease: BOUNCE }, '<.1');
+  if (window.CustomBounce) tl.to('.trophy-wrap', { scaleX: 1.35, scaleY: .7, duration: 1.5, ease: 'trophyBounce-squash' }, '<');
+  tl.from('.trophy-glow', { scale: 0, opacity: 0, duration: .9, ease: 'back.out(2)' }, '<.5');
+  const sp = splitChars($('#winner h3'));
+  if (sp) tl.from(sp.chars, { y: 70, opacity: 0, scale: .2, rotation: () => gsap.utils.random(-35, 35), duration: .6, ease: 'back.out(2.6)', stagger: .04, onComplete: () => sp.revert() }, '<.1');
+  tl.from('.wprize', { scale: 0, opacity: 0, duration: .8, ease: 'elastic.out(1,.5)' }, '-=.2')
+    .from('.wcell', { y: 50, opacity: 0, scale: .85, duration: .55, ease: 'back.out(1.8)', stagger: .12 }, '-=.45');
+  if (HAS_SCRAMBLE){
+    const digits = '0123456789';
+    tl.to('#wTal', { duration: 1, scrambleText: { text: String(w.talonario), chars: digits, revealDelay: .35, speed: .6 } }, '<.1')
+      .to('#wNum', { duration: 1, scrambleText: { text: String(w.numero), chars: digits, revealDelay: .35, speed: .6 } }, '<.12')
+      .to('#wName', { duration: 1.9, scrambleText: { text: w.nombre, chars: 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ', revealDelay: .5, speed: .5 } }, '<.12')
+      .to('#wCont', { duration: 1.4, scrambleText: { text: maskPhone(w.contacto) || '—', chars: digits, revealDelay: .4, speed: .6 },
+        onComplete: () => { const c = $('#wCont'); if (c) c.innerHTML = maskHtml(w.contacto) || '—'; } }, '<.12');
+  }
+  // los botones tienen "transition" en CSS: fromTo explícito para que no queden invisibles
+  tl.fromTo('.wbtns button', { y: 24, opacity: 0, transition: 'none' },
+    { y: 0, opacity: 1, duration: .45, ease: 'power2.out', stagger: .1, clearProps: 'transition,transform,opacity' }, '-=.5');
+  return tl;
+}
+
+function celebrate(){
+  if (typeof confetti !== 'function') return;
+  const colors = ['#ffcc4d', '#ff9f1c', '#ff4fa3', '#7c5cff', '#29d8ff', '#ffffff'];
+  confetti({ particleCount: 180, spread: 100, origin: { y: .55 }, colors, zIndex: 100 });
+  const end = Date.now() + 2800;
+  (function frame(){
+    confetti({ particleCount: 5, angle: 60, spread: 60, origin: { x: 0, y: .7 }, colors, zIndex: 100 });
+    confetti({ particleCount: 5, angle: 120, spread: 60, origin: { x: 1, y: .7 }, colors, zIndex: 100 });
+    if (Date.now() < end) requestAnimationFrame(frame);
+  })();
+  setTimeout(() => confetti({ particleCount: 120, spread: 160, startVelocity: 45, origin: { y: .3 }, shapes: ['star'], colors, zIndex: 100 }), 900);
+  // fuegos artificiales
+  for (let i = 0; i < 7; i++) setTimeout(() => confetti({
+    particleCount: 70, spread: 360, startVelocity: 26, gravity: .8, ticks: 90, scalar: .9,
+    origin: { x: .15 + Math.random() * .7, y: .15 + Math.random() * .35 }, colors, zIndex: 100
+  }), 1300 + i * 380);
+}
+
+/* ---------- sorteo ---------- */
+function resetStage(){
+  if (HAS_GSAP){
+    gsap.killTweensOf(['#strip', '#wheel', '#pointer', '#hub', '#mReel', '#mWheel', '#mWheel .wheel-wrap', '#cd', '#cdRing', '#stage']);
+    gsap.set(['#mReel', '#mWheel', '#mWheel .wheel-wrap', '#hub', '#pointer', '#stage'], { clearProps: 'all' });
+    gsap.set('#wheel', { rotation: 0, transformOrigin: '50% 50%' });
+    gsap.set('#strip', { y: 0 });
+  }
+  $('#winner').className = 'winner'; $('#winner').innerHTML = '';
+  $('#machines').classList.remove('show');
+  $('#mReel').className = 'machine'; $('#mWheel').className = 'machine';
+  $('#wheel').querySelectorAll('.seg').forEach(s => s.classList.remove('off', 'win'));
+  $('#hub').textContent = '?'; $('#strip').innerHTML = ''; $('#strip').style.filter = '';
+  $('#reel').classList.remove('landed'); $('#cd').classList.remove('go');
+  $('#closeX').classList.remove('show'); $('#status').textContent = '';
+  $('#stopBtn').hidden = true; stopRequest = null; $('#drawId').innerHTML = '';
+}
+
+function finishDraw(){
+  const nx = nextPrize();
+  $('#nextBtn').textContent = nx ? `Siguiente premio: ${nx.name}` : 'Finalizar';
+  $('#nextBtn').onclick = () => { const wait = closeStage(); if (nx && available().length) setTimeout(draw, Math.max(500, wait)); };
+  state.flyPending = true;
+  $('#againBtn').onclick = () => {
+    fanfare(); celebrate();
+    if (HAS_GSAP) gsap.fromTo('.trophy-wrap', { y: -260 }, { y: 0, duration: 1.3, ease: BOUNCE });
+  };
+  $('#closeX').classList.add('show');
+  renderHist(); renderStats(); renderPrizes();
+  state.drawing = false; updateBtn();
+}
+
+// código único de cada sorteo (8 caracteres hexadecimales aleatorios)
+function newDrawId(){
+  const a = new Uint8Array(4); crypto.getRandomValues(a);
+  const h = [...a].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+  return h.slice(0, 4) + '-' + h.slice(4);
+}
+const fmtFecha = d => d.toLocaleString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+async function draw(){
+  const pool = available(), pObj = nextPrize();
+  if (!pool.length || !pObj || state.drawing) return;
+  const prize = pObj.name;
+  // la ruleta manual necesita GSAP para girar; sin él se usa el modo automático
+  const manual = $('#manual').checked && HAS_GSAP;
+  state.drawing = true; updateBtn();
+  const id = newDrawId(), nro = state.winners.length + 1, inicio = new Date();
+  // se elige al azar un número vendido: en modo automático es el ganador; en manual solo define el
+  // talonario (cada talonario pesa según cuántos números disponibles tiene, así todos tienen la misma probabilidad)
+  const w0 = pool[rand(pool.length)];
+  let win = null;
+  const commit = (w, extra) => {
+    win = { ...w, premio: prize, hora: new Date(), id, modo: manual ? 'manual' : 'auto', ...extra };
+    pObj.done = true; pObj.winner = w.nombre;
+    state.winners.push(win); state.pending = null;
+    save();
+    return win;
+  };
+  if (manual){
+    // si se recarga la página antes de que la ruleta se detenga, el sorteo queda registrado como anulado
+    state.pending = { id, premio: prize, talonario: w0.talonario, hora: inicio };
+    save();
+  } else commit(w0); // el resultado se guarda apenas se elige: si se recarga a mitad de la animación, no cambia
+
+  resetStage();
+  $('#drawId').innerHTML = `SORTEO <b>N° ${nro}</b> · ID <b>${id}</b> · ${fmtFecha(inicio)}${manual ? ' · RULETA MANUAL' : ''}`;
+  $('#stage').classList.add('show');
+  AU.whoosh();
+
+  // respaldo si GSAP no cargó (sin internet): revelación directa del ganador
+  if (!HAS_GSAP){
+    $('#pName').textContent = prize;
+    buildWinner(win, prize, true); $('#winner').classList.add('show');
+    fanfare(); celebrate(); finishDraw();
+    return;
+  }
+
+  try {
+    await bannerTl(prize);
+    setStatus('Preparando la tómbola…');
+    await sleep(500);
+    setStatus('');
+    await countdownTl();
+
+    // paso 1: talonario
+    $('#strip').innerHTML = '<div>?</div>';
+    await machinesInTl();
+    setStatus('Sorteando talonario…');
+    await reelTl(w0.talonario);
+    setStatus(`Talonario ${w0.talonario}`);
+    await sleep(1000);
+
+    // paso 2: número (se atenúan los números sin dueño en ese talonario)
+    const nums = new Set(pool.filter(e => e.talonario === w0.talonario).map(e => e.numero));
+    $('#wheel').querySelectorAll('.seg').forEach(s => s.classList.toggle('off', !nums.has(+s.dataset.n)));
+    await toWheelTl();
+    if (manual){
+      const { num, attempts } = await manualWheel(nums);
+      commit(pool.find(e => e.talonario === w0.talonario && e.numero === num), { intentos: attempts });
+    } else {
+      setStatus('Sorteando número…');
+      await wheelTl(win.numero);
+    }
+    setStatus(`Talonario ${win.talonario} · Número ${win.numero}`);
+    AU.riser(1.6);
+    await sleep(1600);
+
+    // ganador
+    buildWinner(win, prize, !HAS_SCRAMBLE);
+    winnerTl(win);
+  } catch (err){
+    // si algo falla en la animación, el ganador igual se muestra
+    console.error(err);
+    $('#stopBtn').hidden = true; stopRequest = null;
+    if (!win) commit(w0);
+    $('#machines').classList.remove('show');
+    buildWinner(win, prize, true); $('#winner').classList.add('show');
+    fanfare(); celebrate();
+  }
+  finishDraw();
+}
+// cierra el escenario; devuelve cuántos ms dura la salida (para encadenar el siguiente sorteo)
+function closeStage(){
+  const st = $('#stage');
+  if (state.drawing || !st.classList.contains('show')) return 0;
+  if (!HAS_GSAP){ st.classList.remove('show'); return 0; }
+  const flew = state.flyPending && !reduceFx && flyToHistory();
+  state.flyPending = false;
+  gsap.to(st, { opacity: 0, scale: 1.04, duration: .35, ease: 'power2.in', onComplete: () => { st.classList.remove('show'); gsap.set(st, { clearProps: 'all' }); } });
+  return flew ? 1500 : 500;
+}
+// la tarjeta del ganador "vuela" desde el escenario hasta su lugar en el historial
+function flyToHistory(){
+  const card = $('.wgrid') || $('.wcard'), target = $('#hist .witem');
+  if (!card || !target) return false;
+  // deja el historial a la vista (el escenario aún tapa la pantalla, así que el desplazamiento no se nota)
+  target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  const r = card.getBoundingClientRect(), t = target.getBoundingClientRect();
+  if (!r.width || !t.width) return false;
+  const w = state.winners[state.winners.length - 1];
+  const g = document.createElement('div');
+  g.className = 'fly-ghost';
+  g.innerHTML = `<div class="medal">#${state.winners.length}</div><div class="fg-t"><b>${esc(w.nombre)}</b><span>🎁 ${esc(w.premio)}</span></div>`;
+  Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  document.body.appendChild(g);
+  gsap.set(target, { opacity: 0 });
+  AU.whoosh();
+  gsap.timeline({ onComplete: () => g.remove() })
+    .from(g, { opacity: 0, duration: .2 })
+    .to(g, { left: t.left, top: t.top, width: t.width, height: t.height, borderRadius: 16, duration: .95, ease: 'power3.inOut' }, '+=.05')
+    .to(g, { keyframes: { rotation: [0, -4, 3, 0] }, duration: .95, ease: 'none' }, '<')
+    .to(g, { opacity: 0, duration: .25 })
+    .to(target, { opacity: 1, duration: .25 }, '<')
+    .fromTo(target, { boxShadow: '0 0 0 0 rgba(255,204,77,.9)' }, { boxShadow: '0 0 0 14px rgba(255,204,77,0)', duration: .9, ease: 'power2.out' }, '<')
+    .add(() => AU.pop(), '<');
+  return true;
+}
+$('#closeX').onclick = closeStage;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeStage(); });
+$('#drawBtn').onclick = draw;
+
+/* ---------- historial ---------- */
+function renderHist(){
+  const h = $('#hist');
+  $('#expBtn').disabled = $('#clrBtn').disabled = !state.winners.length;
+  $('#actaBtn').disabled = !state.winners.length && !state.voided.length;
+  if (!state.winners.length){ h.innerHTML = '<div class="empty"><span>🎉</span>Aún no hay sorteos realizados</div>'; return; }
+  h.innerHTML = '<div class="wlist">' + state.winners.map((w, i) => ({ w, i })).reverse().map(({ w, i }) => `
+    <div class="witem"><div class="medal">#${i + 1}</div><div style="min-width:0">
+      <div class="pz">🎁 ${esc(w.premio)}</div>
+      <div class="nm">${esc(w.nombre)}</div>
+      <div class="meta"><span>Talonario <b>${esc(w.talonario)}</b></span><span>N° <b>${w.numero}</b></span><span>📞 ${esc(maskPhone(w.contacto))}</span><span>🕒 ${w.hora.toLocaleTimeString('es-CL')}</span>${w.id ? `<span>🔖 ${esc(w.id)}</span>` : ''}${w.modo === 'manual' ? `<span class="badge" title="El operador detuvo la ruleta">🖐 manual${w.intentos > 1 ? ' · ' + w.intentos + ' giros' : ''}</span>` : ''}</div>
+    </div></div>`).join('') + '</div>';
+}
+$('#clrBtn').onclick = () => { if (confirm('¿Borrar el historial de ganadores? Volverán a participar y los premios quedarán pendientes otra vez.')){ state.winners = []; state.voided = []; state.prizes.forEach(p => { p.done = false; delete p.winner; }); renderHist(); renderStats(); renderPrizes(); updateBtn(); save(); } };
+$('#expBtn').onclick = () => {
+  const aoa = [['#', 'ID SORTEO', 'PREMIO', 'TALONARIO', 'NÚMERO', 'NOMBRE', 'CONTACTO', 'FECHA/HORA', 'RULETA']];
+  state.winners.forEach((w, i) => aoa.push([i + 1, w.id || '', w.premio, w.talonario, w.numero, w.nombre, maskPhone(w.contacto), fmtFecha(w.hora), modoTxt(w)]));
+  const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{wch:4},{wch:11},{wch:28},{wch:12},{wch:9},{wch:26},{wch:18},{wch:21},{wch:22}];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Ganadores');
+  XLSX.writeFile(wb, 'ganadores_tombola.xlsx');
+};
+
+const modoTxt = w => w.modo === 'manual' ? `Manual (operador)${w.intentos > 1 ? ' · ' + w.intentos + ' giros' : ''}` : 'Automática';
+
+/* ---------- acta del sorteo (imprimible / Guardar como PDF) ---------- */
+function actaHtml(){
+  const ahora = new Date(), tal = new Set(state.entries.map(e => e.talonario)).size;
+  const huella = state.listHash ? state.listHash.match(/.{1,16}/g).join(' ') : 'no disponible';
+  const filas = state.winners.map((w, i) => `<tr><td>${i + 1}</td><td class="mono">${esc(w.id || '—')}</td><td>${esc(fmtFecha(w.hora))}</td><td><b>${esc(w.premio)}</b></td>
+    <td class="c">${esc(w.talonario)}</td><td class="c">${w.numero}</td><td>${esc(w.nombre)}</td><td class="mono">${esc(maskPhone(w.contacto))}</td><td>${esc(modoTxt(w))}</td></tr>`).join('');
+  const pend = state.prizes.filter(p => !p.done);
+  const anul = state.voided.map(v => `<tr><td class="mono">${esc(v.id)}</td><td>${esc(fmtFecha(new Date(v.hora)))}</td><td>${esc(v.premio)}</td><td class="c">${esc(v.talonario)}</td><td>${esc(v.motivo || '')}</td></tr>`).join('');
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Acta de sorteo · ${esc(fmtFecha(ahora).replace(/[/:]/g, '-'))}</title>
+<style>
+  *{box-sizing:border-box} body{font:13px/1.5 system-ui,Segoe UI,Arial,sans-serif;color:#1a1a2e;margin:0;padding:36px 40px;background:#fff}
+  h1{font-size:24px;margin:0 0 2px;letter-spacing:.5px} .sub{color:#666;margin:0 0 22px}
+  h2{font-size:15px;margin:26px 0 8px;padding-bottom:4px;border-bottom:2px solid #1a1a2e}
+  dl{display:grid;grid-template-columns:200px 1fr;gap:4px 14px;margin:0} dt{color:#666} dd{margin:0;font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:12px} th,td{border:1px solid #ccc;padding:6px 7px;text-align:left;vertical-align:top}
+  th{background:#f1f1f6;font-size:11px;text-transform:uppercase;letter-spacing:.5px} .c{text-align:center} .mono{font-family:Consolas,monospace}
+  .note{font-size:11.5px;color:#555;background:#f7f7fb;border-left:3px solid #999;padding:10px 12px;margin-top:10px}
+  .firmas{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:70px} .firmas div{border-top:1px solid #333;padding-top:6px;text-align:center;color:#444}
+  .bar{position:fixed;top:12px;right:12px} .bar button{font:600 13px system-ui;padding:9px 16px;border-radius:8px;border:0;background:#1a1a2e;color:#fff;cursor:pointer}
+  @media print{.bar{display:none} body{padding:0}}
+</style></head><body>
+<div class="bar"><button onclick="print()">🖨 Imprimir / Guardar como PDF</button></div>
+<h1>Acta de sorteo</h1><p class="sub">Tómbola Digital · generada el ${esc(fmtFecha(ahora))}</p>
+<h2>Datos del sorteo</h2>
+<dl>
+  <dt>Archivo de participantes</dt><dd>${esc(state.fileName || '—')}</dd>
+  <dt>Números vendidos</dt><dd>${state.entries.length} en ${tal} talonarios</dd>
+  <dt>Huella del listado (SHA-256)</dt><dd class="mono" style="font-size:11px">${esc(huella)}</dd>
+  <dt>Ganadores excluidos</dt><dd>${$('#exclude').checked ? 'Sí, un ganador no vuelve a participar' : 'No'}</dd>
+  <dt>Premios sorteados</dt><dd>${state.winners.length} de ${state.prizes.length}</dd>
+</dl>
+<div class="note"><b>Método:</b> cada sorteo elige al azar un número vendido usando el generador criptográfico del navegador
+(<span class="mono">crypto.getRandomValues</span>); todos los números disponibles tienen la misma probabilidad.
+En la <b>ruleta manual</b> el operador detiene la ruleta del número en el momento que quiere y, desde ahí, la ruleta frena una
+distancia aleatoria, por lo que el número no puede elegirse; si cae en un número sin participante disponible, se vuelve a girar.
+La <b>huella SHA-256</b> identifica el listado exacto usado: si se modifica el Excel, la huella cambia.</div>
+<h2>Ganadores</h2>
+${filas ? `<table><thead><tr><th>#</th><th>ID</th><th>Fecha y hora</th><th>Premio</th><th>Talonario</th><th>N°</th><th>Nombre</th><th>Contacto</th><th>Ruleta</th></tr></thead><tbody>${filas}</tbody></table>` : '<p>Sin ganadores registrados.</p>'}
+${pend.length ? `<h2>Premios pendientes</h2><p>${pend.map(p => esc(p.name)).join(' · ')}</p>` : ''}
+${anul ? `<h2>Sorteos anulados</h2><table><thead><tr><th>ID</th><th>Inicio</th><th>Premio</th><th>Talonario</th><th>Motivo</th></tr></thead><tbody>${anul}</tbody></table>` : ''}
+<div class="firmas"><div>Responsable del sorteo</div><div>Ministro de fe / testigo</div></div>
+<script>addEventListener('load', () => setTimeout(() => print(), 400));<\/script>
+</body></html>`;
+}
+$('#actaBtn').onclick = () => {
+  const win = window.open('', '_blank');
+  if (!win) return alert('El navegador bloqueó la ventana del acta. Permite las ventanas emergentes para este archivo.');
+  win.document.open(); win.document.write(actaHtml()); win.document.close();
+};
+
+/* ---------- efectos visuales ---------- */
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// partículas flotantes del fondo
+(function particles(){
+  const c = $('#fx'), x = c.getContext('2d'); let W, H, dpr;
+  const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; };
+  resize(); addEventListener('resize', resize);
+  const cols = ['255,204,77', '124,92,255', '255,79,163', '41,216,255', '255,255,255'];
+  const mk = init => ({ x: Math.random() * W, y: init ? Math.random() * H : H + 20, r: (Math.random() * 1.8 + .4) * dpr,
+    vy: (Math.random() * .35 + .08) * dpr, vx: (Math.random() - .5) * .15 * dpr, c: cols[rand(cols.length)], tw: Math.random() * 6.28, ts: Math.random() * .04 + .008 });
+  const P = Array.from({ length: 120 }, () => mk(true));
+  (function loop(){
+    x.clearRect(0, 0, W, H);
+    for (const p of P){
+      p.y -= p.vy; p.x += p.vx; p.tw += p.ts;
+      if (p.y < -20) Object.assign(p, mk(false));
+      const a = .15 + .6 * (Math.sin(p.tw) * .5 + .5);
+      x.beginPath(); x.fillStyle = `rgba(${p.c},${a})`; x.shadowBlur = 10 * dpr; x.shadowColor = `rgba(${p.c},${a})`;
+      x.arc(p.x, p.y, p.r, 0, 6.283); x.fill();
+    }
+    if (!reduceMotion) requestAnimationFrame(loop);
+  })();
+})();
+// luces tipo casino alrededor del rodillo
+(function bulbs(){
+  const n = 28, Wr = 1.9, per = 2 * (Wr + 1); let h = '';
+  for (let i = 0; i < n; i++){
+    const d = i / n * per; let x, y;
+    if (d < Wr){ x = d / Wr * 100; y = 0; }
+    else if (d < Wr + 1){ x = 100; y = (d - Wr) * 100; }
+    else if (d < 2 * Wr + 1){ x = 100 - (d - Wr - 1) / Wr * 100; y = 100; }
+    else { x = 0; y = 100 - (d - 2 * Wr - 1) * 100; }
+    h += `<i style="left:${x}%;top:${y}%"></i>`;
+  }
+  $('#bulbs').innerHTML = h;
+})();
+// brillo que sigue al mouse en las tarjetas
+document.addEventListener('mousemove', e => {
+  const card = e.target.closest && e.target.closest('.card'); if (!card) return;
+  const r = card.getBoundingClientRect();
+  card.style.setProperty('--mx', (e.clientX - r.left) + 'px'); card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+});
+// chispas en el botón de sorteo
+(function sparks(){
+  const b = $('#drawBtn');
+  for (let i = 0; i < 8; i++){
+    const s = document.createElement('span'); s.className = 'spark';
+    s.style.left = (8 + i * 12) + '%'; s.style.bottom = (20 + (i % 3) * 18) + '%'; s.style.animationDelay = (i * .2) + 's';
+    b.appendChild(s);
+  }
+})();
+
+// botón SORTEAR magnético: sigue levemente al mouse y se hunde al presionarlo
+(function magnetic(){
+  if (typeof gsap === 'undefined' || reduceFx) return;
+  const b = $('#drawBtn');
+  const xTo = gsap.quickTo(b, 'x', { duration: .5, ease: 'power3.out' }), yTo = gsap.quickTo(b, 'y', { duration: .5, ease: 'power3.out' });
+  b.addEventListener('mousemove', e => {
+    if (b.disabled) return;
+    const r = b.getBoundingClientRect();
+    xTo((e.clientX - r.left - r.width / 2) * .06); yTo((e.clientY - r.top - r.height / 2) * .3);
+  });
+  b.addEventListener('mouseleave', () => { xTo(0); yTo(0); gsap.to(b, { scale: 1, duration: .3 }); });
+  b.addEventListener('mousedown', () => { if (!b.disabled) gsap.to(b, { scale: .96, duration: .12 }); });
+  b.addEventListener('mouseup', () => gsap.to(b, { scale: 1, duration: .5, ease: 'elastic.out(1,.4)' }));
+})();
+
+restore();
+})();
+</script>
+</body>
+</html>
